@@ -371,21 +371,33 @@ function resBodyText(res: Response): Promise<string | null> {
   if (STREAMING.test(type)) return Promise.resolve(`[non-text body: stream (${type})]`);
   if (type && !TEXTY.test(type)) return Promise.resolve(len ? `[binary ${len} bytes, ${type}]` : `[non-text body: ${type}]`);
   if (len && Number(len) > MAX_BODY) return Promise.resolve('[body omitted: too large]');
-  return readCapped(res.clone());
+  return readCapped(res.clone(), res);
 }
+
+const CANCELLED = '[body omitted: the app cancelled the download]';
 
 /**
  * Reads a cloned body as text, but stops (and cancels DevScope's copy) past MAX_BODY, so a large
- * download without content-length is not buffered whole a second time.
+ * download without content-length is not buffered whole a second time. When the app cancels its
+ * own copy of a response (app), DevScope's copy stops too, so the download really ends.
  */
-function readCapped(r: Request | Response): Promise<string | null> {
+function readCapped(r: Request | Response, app?: Response): Promise<string | null> {
   const body = r.body;
   if (!body || typeof body.getReader !== 'function' || typeof TextDecoder === 'undefined') return r.text();
   const reader = body.getReader();
   const decoder = new TextDecoder();
   let out = '';
+  let stopped = false;
+  if (app) {
+    onAppCancel(app, () => {
+      if (stopped) return;
+      stopped = true;
+      reader.cancel().catch(() => {}); // a pending read ends with done
+    });
+  }
   const step = (): Promise<string | null> =>
     reader.read().then(({ done, value }) => {
+      if (stopped) return CANCELLED;
       if (done) return out + decoder.decode();
       out += decoder.decode(value, { stream: true });
       if (out.length > MAX_BODY) {
@@ -394,7 +406,38 @@ function readCapped(r: Request | Response): Promise<string | null> {
       }
       return step();
     });
-  return step();
+  return step().catch(e => {
+    if (stopped) return CANCELLED;
+    throw e;
+  });
+}
+
+/**
+ * Calls stop when the app cancels its copy of the body: body.cancel(), reader.cancel(), or leaving
+ * a for await…of loop early. (Aborting the fetch needs nothing: it ends both copies.) A cancelled
+ * copy alone would not end the download while DevScope's copy is still being read.
+ */
+function onAppCancel(res: Response, stop: () => void): void {
+  try {
+    const b = res.body as any;
+    if (!b) return;
+    const wrap = (obj: any, name: string | symbol, after?: (r: any) => any) => {
+      const orig = obj[name];
+      if (typeof orig !== 'function') return;
+      obj[name] = function (this: unknown, ...a: unknown[]) {
+        if (!after) stop();
+        const r = orig.apply(this, a);
+        return after ? after(r) : r;
+      };
+    };
+    wrap(b, 'cancel');
+    wrap(b, 'getReader', rd => (rd && wrap(rd, 'cancel'), rd));
+    const iterated = (it: any) => (it && wrap(it, 'return'), it);
+    wrap(b, 'values', iterated);
+    if (typeof Symbol !== 'undefined' && Symbol.asyncIterator) wrap(b, Symbol.asyncIterator, iterated);
+  } catch {
+    /* the app's response is never affected */
+  }
 }
 
 function hookXhr(w: any): void {

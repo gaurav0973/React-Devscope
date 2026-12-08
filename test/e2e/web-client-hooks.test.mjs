@@ -15,6 +15,21 @@ const tick = (ms = 30) => new Promise(r => setTimeout(r, ms));
 const posted = [];
 const unhandled = [];
 let installThrew = null;
+let pulled = 0; // bytes the /big download has produced
+
+/** A 20 MB download without content-length, 64 KB a millisecond (a slow network). */
+function bigResponse() {
+  const chunk = new TextEncoder().encode('x'.repeat(64 * 1024));
+  const stream = new ReadableStream({
+    async pull(c) {
+      await tick(1);
+      if (pulled >= 20 * 1024 * 1024) return c.close();
+      pulled += chunk.length;
+      c.enqueue(chunk);
+    },
+  });
+  return new Response(stream, { headers: { 'content-type': 'text/plain' } });
+}
 
 class FakeXHR {
   static n = 0;
@@ -56,6 +71,7 @@ before(async () => {
       return new Response(null, { status: 204, headers: { 'x-capture': 'console,realtime,links' } });
     }
     if (url.endsWith('/shared')) return shared; // the same Response handed out twice
+    if (url.includes('/big?')) return bigResponse();
     if (u instanceof Request) await u.text();
     return new Response('{"ok":1}', { headers: { 'content-type': 'application/json' } });
   };
@@ -139,5 +155,27 @@ test('fetch: masking, headers, Request bodies, ignored URLs, unreadable bodies',
   assert.deepEqual(JSON.parse(by('/kyform').reqBody).__formData[0], { name: 'password', value: '***' });
   assert.deepEqual(by('/hdr').reqHeaders, { 'x-b': '2' });
   assert.equal(posted.filter(e => e.type === 'api' && e.url.includes('analytics')).length, 0);
+  assert.deepEqual(unhandled, []);
+});
+
+test('a download the app cancels is not read on by DevScope', async () => {
+  for (const how of ['reader', 'iterator']) {
+    pulled = 0;
+    const res = await fetch('http://api.test/big?how=' + how);
+    if (how === 'reader') {
+      const r = res.body.getReader();
+      await r.read();
+      await r.cancel();
+    } else {
+      for await (const _chunk of res.body) break; // leaving the loop cancels the body
+    }
+    await tick(150);
+    const after = pulled;
+    await tick(150);
+    assert.ok(after < 2 * 1024 * 1024, `${how}: only the start was downloaded (${after} bytes)`);
+    assert.equal(pulled, after, `${how}: the download stopped`);
+    const ev = posted.find(e => e.type === 'api' && e.url.endsWith('/big?how=' + how));
+    assert.equal(ev && ev.resBody, '[body omitted: the app cancelled the download]');
+  }
   assert.deepEqual(unhandled, []);
 });

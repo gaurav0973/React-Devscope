@@ -17,6 +17,9 @@ export const MAX_INGEST_BYTES = 25 * 1024 * 1024;
 /** Memory budget for all bodies together: the oldest events go first beyond this. */
 export const MAX_BUFFER_BYTES = 300 * 1024 * 1024;
 
+/** Unsent bytes a viewer stream may pile up (beyond its replay) before it is closed and reconnects. */
+export const MAX_STREAM_BACKLOG = 64 * 1024 * 1024;
+
 /** Host headers the browser-facing routes accept (blocks DNS rebinding). */
 export const BROWSER_HOSTS = new Set([`localhost:${PORT}`, `127.0.0.1:${PORT}`]);
 

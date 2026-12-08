@@ -4,12 +4,14 @@
 //   GET  /events   live stream of events to the viewer (server-sent events)
 //   POST /clear    viewer: forget everything
 //   POST /capture  viewer: which optional kinds to capture
+//   POST /cmd      a second DevScope process: run one of Claude's tools on this viewer
 import http from 'node:http';
 import { BROWSER_HOSTS, MAX_INGEST_BYTES, VIEWER_ORIGINS } from './config.mjs';
 import { corsHeaders, isAllowedOrigin, preflightHeaders } from './cors.mjs';
 import { EV_CATEGORY } from './event-store.mjs';
 import { log } from './log.mjs';
 import { normalize } from './normalize.mjs';
+import { runViewerCommand, TOOLS } from './viewer-commands.mjs';
 import { VIEWER_HEADERS, VIEWER_HTML } from './viewer/page.mjs';
 
 const isJson = req => /^application\/json\b/i.test(req.headers['content-type'] || '');
@@ -110,12 +112,28 @@ export function createHttpServer(store) {
     return send(res, 204);
   }
 
+  // Same guards as /clear (x-viewer forces a preflight a browser never gets past). The answer is
+  // only a constant result key, so even a local program learns nothing about the events.
+  async function cmd(req, res) {
+    if (req.headers['x-viewer'] !== '1' || !isJson(req)) return send(res, 403, 'forbidden');
+    let body;
+    try {
+      body = JSON.parse(await readBody(req, 4096));
+    } catch {
+      return send(res, 400, 'bad request');
+    }
+    if (!body || !TOOLS.includes(body.tool)) return send(res, 400, 'bad request');
+    const result = runViewerCommand(store, body.tool, body.args);
+    return send(res, 200, JSON.stringify({ result }), { 'Content-Type': 'application/json', 'X-DevScope': '1' });
+  }
+
   const appRoutes = { 'OPTIONS /ingest': preflight, 'POST /ingest': ingest };
   const viewerRoutes = {
     'GET /': (_req, res) => send(res, 200, VIEWER_HTML, VIEWER_HEADERS),
     'GET /events': stream,
     'POST /clear': clear,
     'POST /capture': capture,
+    'POST /cmd': cmd,
   };
 
   const server = http.createServer(async (req, res) => {

@@ -1,6 +1,6 @@
 // In-memory event store: the ring buffer of events, the open viewer streams, and what the user
 // chose to capture. Nothing is ever written to disk; restarting wipes everything.
-import { MAX_BUFFER_BYTES, MAX_EVENTS } from './config.mjs';
+import { MAX_BUFFER_BYTES, MAX_EVENTS, MAX_STREAM_BACKLOG } from './config.mjs';
 
 /** What the user can switch on in the viewer, besides API calls (always captured). */
 const CAPTURE_KINDS = ['push', 'realtime', 'polling', 'links', 'analytics', 'payments', 'webview', 'console'];
@@ -35,8 +35,22 @@ export function createEventStore() {
       /* client gone */
     }
   }
+  // A viewer tab that stops reading (frozen, debugger paused, slow machine) must not make this
+  // process buffer every new event for it forever: past the limit, on top of what was still unsent
+  // when it connected, its stream is closed. The viewer reconnects by itself and gets a replay.
   function broadcast(obj) {
-    for (const res of clients) write(res, obj);
+    for (const res of clients) {
+      if (res.writableLength > (res.dsBacklog || 0) + MAX_STREAM_BACKLOG) {
+        clients.delete(res);
+        try {
+          res.end();
+        } catch {
+          /* already gone */
+        }
+        continue;
+      }
+      write(res, obj);
+    }
   }
   // When full, console lines go first (a log loop must not push API calls out of memory).
   function evictOne() {
@@ -74,6 +88,7 @@ export function createEventStore() {
       write(res, { type: 'reset', reason: 'replay', boot });
       write(res, { type: 'capture', on: [...capture] });
       for (const ev of buffer) write(res, ev);
+      res.dsBacklog = res.writableLength || 0; // a large replay is not, by itself, a stalled viewer
     },
 
     broadcast,
