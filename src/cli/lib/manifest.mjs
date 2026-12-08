@@ -29,6 +29,13 @@ export function readManifest(ctx) {
 // up on Windows (path.join accepts "/" everywhere).
 const posix = p => p.split(path.sep).join('/');
 const hash = text => crypto.createHash('sha256').update(text).digest('hex');
+// git with core.autocrlf rewrites files with CRLF on checkout / stash / branch switch: that is
+// not a change to the code, so line endings are ignored when comparing with what init wrote
+const lf = text => text.replace(/\r\n/g, '\n');
+const sameCode = (a, b) => a === b || lf(a) === lf(b);
+const unchangedHash = (text, h) => hash(text) === h || hash(lf(text)) === h;
+/** text with the line endings of like (CRLF if like has them) */
+const withEolOf = (text, like) => (like.includes('\r\n') && !text.includes('\r\n') ? text.replace(/\n/g, '\r\n') : text);
 
 /** The file that imports DevScope first (newer manifests record it; older: the first patch). */
 export function manifestEntry(m) {
@@ -94,8 +101,8 @@ export function restorePatches(ctx, m) {
   for (const p of m.patches) {
     const f = path.join(ctx.appDir, p.file);
     const now = fs.existsSync(f) ? fs.readFileSync(f, 'utf8') : null;
-    if (now === p.after) {
-      if (!ctx.dry) fs.writeFileSync(f, p.before);
+    if (now !== null && sameCode(now, p.after)) {
+      if (!ctx.dry) fs.writeFileSync(f, now === p.after ? p.before : withEolOf(p.before, now));
       okLine(`restored ${p.file}`);
     } else if (now !== null) {
       if (!ctx.dry) fs.writeFileSync(f, withoutDevScope(now));
@@ -115,7 +122,7 @@ export function removeAdded(ctx, m) {
     const p = path.join(ctx.appDir, f);
     if (!fs.existsSync(p)) continue;
     const now = fs.readFileSync(p, 'utf8');
-    if (created[f] && hash(now) !== created[f]) {
+    if (created[f] && !unchangedHash(now, created[f])) {
       // a file DevScope created, where the app has added its own code since: keep that code
       const rest = withoutDevScope(now);
       if (!ctx.dry) rest.trim() ? fs.writeFileSync(p, rest) : fs.unlinkSync(p);

@@ -22,8 +22,10 @@
   "scripts": {
     "start": "node bin/devscope.mjs serve",
     "test": "node --test \"test/**/*.test.mjs\"",
-    "typecheck:client": "npx -y -p typescript@5 tsc -p clients/web/tsconfig.json && npx -y -p typescript@5 tsc -p clients/native/tsconfig.json",
-    "prepublishOnly": "npm test"
+    "typecheck:client": "npm run typecheck:ts5 && npm run typecheck:latest",
+    "prepublishOnly": "npm test",
+    "typecheck:ts5": "npx -y -p typescript@5 tsc -p clients/web/tsconfig.json && npx -y -p typescript@5 tsc -p clients/native/tsconfig.json",
+    "typecheck:latest": "npx -y -p typescript@latest tsc -p clients/web/tsconfig.json && npx -y -p typescript@latest tsc -p clients/native/tsconfig.json"
   },
   "engines": {
     "node": ">=22.13"

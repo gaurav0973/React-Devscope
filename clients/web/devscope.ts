@@ -620,7 +620,7 @@ function hookWebSocket(w: any): void {
         /* ignore */
       }
     }
-    send(data: string | ArrayBufferLike | Blob | ArrayBufferView): void {
+    send(data: Parameters<WebSocket['send']>[0]): void {
       if (this.dsName) sendEv('socket', 'send', this.dsName, '', payload(data));
       super.send(data);
     }

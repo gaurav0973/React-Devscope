@@ -1,10 +1,10 @@
 {
   "//": "Type-checks the web client as strictly as an app might (npm run typecheck:client). Not shipped.",
   "compilerOptions": {
-    "target": "ES2022",
+    "target": "ES2023",
     "module": "ESNext",
     "moduleResolution": "bundler",
-    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
     "strict": true,
     "noEmit": true,
     "noUnusedLocals": true,

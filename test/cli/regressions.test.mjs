@@ -155,3 +155,24 @@ test('uninstall unwraps handlers that contain )) and )}', () => {
 test('prependLine keeps a #! line first', () => {
   assert.equal(prependLine('#!/usr/bin/env node\nrun();\n', "import './boot';"), "#!/usr/bin/env node\nimport './boot';\nrun();\n");
 });
+
+test('files git rewrote with CRLF (core.autocrlf) still count as unchanged on uninstall', () =>
+  withApp({ 'package.json': { dependencies: { next: '15.4.0', react: '19.1.0' } }, 'app/page.js': 'export default () => null;\n', 'pages-unused.js': 'x;\n' }, dir => {
+    ok(cli(dir, 'init'));
+    const crlf = f => fs.writeFileSync(path.join(dir, f), read(dir, f).replace(/\n/g, '\r\n'));
+    crlf('instrumentation-client.js'); // created by init
+    const un = cli(dir, 'uninstall');
+    ok(un);
+    assert.doesNotMatch(un.out, /changed since setup/);
+    assert.ok(!exists(dir, 'instrumentation-client.js'));
+  }));
+
+test('an edited file git rewrote with CRLF is restored exactly, keeping CRLF', () =>
+  withApp({ 'package.json': { dependencies: { ...REACT, vite: '^6.0.0' } }, 'src/main.js': MAIN }, dir => {
+    ok(cli(dir, 'init'));
+    fs.writeFileSync(path.join(dir, 'src/main.js'), read(dir, 'src/main.js').replace(/\n/g, '\r\n'));
+    const un = cli(dir, 'uninstall');
+    ok(un);
+    assert.doesNotMatch(un.out, /changed since setup/);
+    assert.equal(read(dir, 'src/main.js'), MAIN.replace(/\n/g, '\r\n'));
+  }));

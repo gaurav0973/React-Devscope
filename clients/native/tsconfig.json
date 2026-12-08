@@ -1,10 +1,10 @@
 {
   "//": "Type-checks the React Native client as strictly as an app might (npm run typecheck:client). Not shipped.",
   "compilerOptions": {
-    "target": "ES2022",
+    "target": "ES2023",
     "module": "ESNext",
     "moduleResolution": "bundler",
-    "lib": ["ES2022", "DOM"],
+    "lib": ["ES2023", "DOM"],
     "strict": true,
     "noEmit": true,
     "noUnusedLocals": true,
