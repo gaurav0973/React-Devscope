@@ -1,0 +1,58 @@
+// devscope init: shows what will be added and edited, then (unless --dry-run) does it.
+import fs from 'node:fs';
+import path from 'node:path';
+import { MANIFEST, viewerUrl } from '../../shared/constants.mjs';
+import { applyPlan, readManifest, removeAdded, restorePatches } from '../lib/manifest.mjs';
+import { registerMcp } from '../lib/mcp.mjs';
+import { color, fail, heading, okLine, say, warnLine } from '../lib/output.mjs';
+import { readPackage } from '../lib/project.mjs';
+import { serverCommandLine } from '../paths.mjs';
+import { detectPlatform } from '../platforms/index.mjs';
+
+function printPlan(ctx, plan) {
+  heading(`\nDevScope setup${ctx.dry ? ' (dry run: nothing is written)' : ''}`);
+  say(color.d(`  app ${ctx.appDir}\n  ${plan.label}\n`));
+  heading('Captured (dev builds only)');
+  plan.hooks.forEach(okLine);
+  heading('\nFiles to add');
+  plan.files.forEach(f => okLine(ctx.rel(f.path)));
+  say(color.b('\nEdits in your code') + color.d('  (each marked "// devscope"; uninstall restores the exact original)'));
+  if (plan.patches.length) plan.patches.forEach(p => okLine(`${ctx.rel(p.file)}: ${p.changed.join(', ')}`));
+  else okLine('none');
+  if (plan.manual.length) {
+    heading('\nGood to know');
+    plan.manual.forEach(warnLine);
+  }
+}
+
+function printNextSteps(platform, plan) {
+  const steps = [
+    `Start DevScope: open Claude Code here (it starts the devscope MCP), or run ${color.b(serverCommandLine())}`,
+    ...platform.nextSteps(plan.meta),
+    `Open ${color.b(viewerUrl())}`,
+  ];
+  heading('\nNext');
+  steps.forEach((s, i) => say(`  ${i + 1}. ${s}`));
+  say(`  Check any time: ${color.b('devscope doctor --bundle')}\n`);
+}
+
+export default function init(ctx) {
+  const { pkg, deps } = readPackage(ctx);
+  if (fs.existsSync(path.join(ctx.appDir, MANIFEST))) {
+    if (!ctx.force) fail(`DevScope is already set up here (${MANIFEST}). Use "update" to refresh it, or "uninstall" first.`);
+    // --force on a set-up app: undo the old setup first, so imports are not added twice and
+    // uninstall can still restore the original files
+    if (ctx.dry) fail(`--force with --dry-run cannot show a reinstall: run "devscope uninstall --dry-run" to see what would be undone.`);
+    heading('\nRemoving the current setup first (--force)');
+    const old = readManifest(ctx);
+    restorePatches(ctx, old);
+    removeAdded(ctx, old);
+  }
+  const platform = detectPlatform(deps, ctx);
+  const plan = platform.plan(ctx, pkg, deps);
+  printPlan(ctx, plan);
+  if (ctx.dry) return say(color.d('\nDry run: nothing was written. Run again without --dry-run to apply.\n'));
+  applyPlan(ctx, plan);
+  registerMcp(ctx);
+  printNextSteps(platform, plan);
+}

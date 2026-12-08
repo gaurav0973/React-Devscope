@@ -1,0 +1,47 @@
+{
+  "name": "react-devscope",
+  "version": "0.2.0",
+  "description": "See every API call, screen, socket and log your React, Next.js or React Native app makes, live in a local viewer. Dev builds only; Claude can drive the viewer without ever seeing the data.",
+  "type": "module",
+  "bin": {
+    "devscope": "bin/devscope.mjs"
+  },
+  "exports": {
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "bin/",
+    "src/",
+    "clients/",
+    "!clients/web/tsconfig.json",
+    "setup/SKILL.md",
+    "CHANGELOG.md"
+  ],
+  "scripts": {
+    "start": "node bin/devscope.mjs serve",
+    "test": "node --test \"test/**/*.test.mjs\"",
+    "typecheck:client": "npx -y -p typescript@5 tsc -p clients/web/tsconfig.json",
+    "prepublishOnly": "npm test"
+  },
+  "engines": {
+    "node": ">=22.13"
+  },
+  "keywords": [
+    "react",
+    "react-native",
+    "nextjs",
+    "vite",
+    "network",
+    "inspector",
+    "debugger",
+    "devtools",
+    "api",
+    "mcp",
+    "claude"
+  ],
+  "license": "MIT",
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "zod": "^4.6.7"
+  }
+}

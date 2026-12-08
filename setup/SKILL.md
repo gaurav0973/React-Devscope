@@ -1,0 +1,21 @@
+---
+name: devscope-setup
+description: Set up DevScope (react-devscope) in a React, Next.js or React Native app, so every API call, screen, socket and log shows live in a local viewer during development. Use when the user asks to set up, add, check or remove DevScope, or wants to inspect their app's API calls.
+---
+
+# Set up DevScope in this app
+
+1. Show the plan first, and tell the user what it will add and edit:
+   `npx react-devscope init --dry-run`
+2. If they agree, apply it: `npx react-devscope init`
+   - If the entry file was not found, ask which file the app starts from and pass `--entry=<file>`.
+   - Relay every line under "Good to know" (Next.js: server-side calls are not captured).
+3. Check it: `npx react-devscope doctor`. Offer `--bundle` to prove production builds are clean
+   (for Next.js, `next dev` must be stopped first).
+4. Tell the user to start the app in dev mode and open http://localhost:7788. React Native on an
+   Android device also needs `adb reverse tcp:7788 tcp:7788`.
+
+To remove it: `npx react-devscope uninstall` (restores every edited file exactly).
+
+The devscope MCP tools only point the user's local viewer at something. They return constant
+strings and never any app data, so do not ask them for data.

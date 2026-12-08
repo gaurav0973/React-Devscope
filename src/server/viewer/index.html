@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DevScope</title>
+<style>
+<!--@@STYLES-->
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <div class="brand"><span class="logo" data-icon="hexpulse" data-size="26"></span><b>DevScope</b><span class="tag"><span>Local only</span></span></div>
+    <label class="search"><span data-icon="search" data-size="15"></span><input id="q" type="search" placeholder="Search URL, body, headers, status… (status:4xx, method:post, screen:Orders)" title="All words must match. Use &quot;quotes&quot; for a phrase.&#10;Prefixes: url: method: status: screen: header: body: req: res:&#10;Bare 2xx / 4xx / 5xx / failed work like the status chips.&#10;Enter opens the first result." autocomplete="off" spellcheck="false"><span id="qCount" class="qcount" aria-live="polite"></span><kbd>/</kbd><div id="qRecent" class="qrecent" role="listbox" aria-label="Recent searches"></div></label>
+    <div class="top-actions">
+      <span id="conn" class="conn"><i></i><span id="connText">Connecting…</span></span>
+      <div class="capwrap">
+        <button id="capBtn" class="btn" type="button" aria-expanded="false" aria-controls="capPanel"><span data-icon="sliders" data-size="14"></span>Capture<span id="capCount" class="capn">0</span></button>
+        <div id="capPanel" class="cappanel" role="group" aria-label="Capture besides API calls" hidden>
+          <div class="caphead"><b>Capture</b><span>API calls are always captured. Each switch adds one kind of event to the timeline; while it is off, the app does no work for it.</span></div>
+        <div class="capitem"><button class="cap" data-cap="push" type="button" aria-pressed="false"><i></i>Push</button><span class="capd">Firebase and Notifee: received, opened, pressed</span></div>
+        <div class="capitem"><button class="cap" data-cap="realtime" type="button" aria-pressed="false"><i></i>Realtime</button><span class="capd">WebSocket, socket.io, SSE, Firestore listeners</span></div>
+        <div class="capitem"><button class="cap" data-cap="polling" type="button" aria-pressed="false"><i></i>Polling</button><span class="capd">Marks calls that repeat on a timer</span></div>
+        <div class="capitem"><button class="cap" data-cap="links" type="button" aria-pressed="false"><i></i>Links</button><span class="capd">Deep links in, and links the app opens</span></div>
+        <div class="capitem"><button class="cap" data-cap="analytics" type="button" aria-pressed="false"><i></i>Analytics</button><span class="capd">Firebase, Facebook and WebEngage events</span></div>
+        <div class="capitem"><button class="cap" data-cap="payments" type="button" aria-pressed="false"><i></i>Payments</button><span class="capd">Razorpay opened, success, failure</span></div>
+        <div class="capitem"><button class="cap" data-cap="webview" type="button" aria-pressed="false"><i></i>WebView</button><span class="capd">Messages posted by WebView pages</span></div>
+        <div class="capitem"><button class="cap" data-cap="console" type="button" aria-pressed="false"><i></i>Console</button><span class="capd">console.* output and uncaught JS errors</span></div>
+        </div>
+      </div>
+      <button id="theme" class="btn icon" type="button" aria-label="Toggle theme"></button>
+      <button id="clear" class="btn outline danger" type="button"><span data-icon="trash" data-size="14"></span>Clear</button>
+    </div>
+  </header>
+  <div class="bar2">
+    <div class="filters">
+      <div class="fgroup" role="group" aria-label="Status filter">
+        <button class="chip on" data-status="all" type="button">All</button>
+        <button class="chip" data-status="2xx" type="button">2xx</button>
+        <button class="chip" data-status="4xx" type="button">4xx</button>
+        <button class="chip" data-status="5xx" type="button">5xx</button>
+        <button class="chip" data-status="err" type="button">Network</button>
+      </div>
+      <div class="fgroup" role="group" aria-label="Method filter">
+        <button class="chip m m-get" data-method="GET" type="button">GET</button>
+        <button class="chip m m-post" data-method="POST" type="button">POST</button>
+        <button class="chip m m-put" data-method="PUT" type="button">PUT</button>
+        <button class="chip m m-patch" data-method="PATCH" type="button">PATCH</button>
+        <button class="chip m m-delete" data-method="DELETE" type="button">DELETE</button>
+      </div>
+    </div>
+    <div class="stats" aria-label="Summary of what is shown">
+      <span class="stat"><b id="sReq">0</b> <span id="sReqW">requests</span></span>
+      <button class="stat" id="sFailBox" type="button" title="Show failed requests only"><b id="sFail">0</b> failed</button>
+      <span class="stat">avg <b id="sAvg">–</b></span>
+      <span class="stat">slowest <b id="sMax">–</b></span>
+      <span class="stat"><b id="sVis">0</b> <span id="sVisW">screens</span></span>
+    </div>
+  </div>
+  <div id="banner" class="banner"><span class="who"><span data-icon="sparkle" data-size="14"></span>Claude</span><span id="bannerText"></span><button id="showAll" class="btn" type="button">Show all</button></div>
+  <main id="main"><section id="list"></section><div id="drag" class="drag" title="Drag to resize · double-click to reset"></div><section id="detail"></section></main>
+  <footer class="foot">
+    <span id="priv" class="priv"><span data-icon="lock" data-size="12"></span><span id="privText">Local only · 127.0.0.1 · in memory · masked in the app</span></span>
+    <span id="memCount"></span>
+    <span class="keys"><span><kbd>/</kbd> search</span><span><kbd>↑</kbd><kbd>↓</kbd> navigate</span><span><kbd>C</kbd> copy cURL</span><span><kbd>F</kbd> full screen</span><span><kbd>⌘K</kbd> jump to field</span><span><kbd>Esc</kbd> reset</span></span>
+  </footer>
+</div>
+<div id="toasts" aria-live="polite"></div>
+<script>
+<!--@@SCRIPT-->
+</script>
+</body>
+</html>
