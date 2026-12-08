@@ -9,6 +9,13 @@
   JS errors (React Native's own handler still runs), links, Firebase messaging, Notifee, Firebase
   Analytics, Facebook AppEvents, WebEngage, Razorpay, WebView messages, and axios instances with
   their own adapter. An Android emulator without `adb reverse` is found at 10.0.2.2.
+- Checked in real apps: Vite 8 + React 19 (TypeScript 7), Next.js 16.5 (App Router), and React
+  Native 0.88 (typecheck against its own types, Metro dev and release bundles).
+- Fixed: the web client failed a new Vite app's `tsc -b` (so `npm run build`) under TypeScript 7
+  (WebSocket.send's type); the native client's Linking typing failed against real React Native
+  types. Both clients are now type-checked with TypeScript 5 and the latest.
+- The React Native template (index.js + App.tsx) gets the TypeScript client (a tie went to JS).
+- uninstall: files git rewrote with CRLF (core.autocrlf) count as unchanged.
 - Expo Router apps with no index file start from `app/_layout` (package.json is not edited).
 - Next.js: when both `app/` and `src/app/` exist, the root one is used, as Next.js does
   (instrumentation-client went into `src/`). Next.js < 15.3 with a Pages Router and no

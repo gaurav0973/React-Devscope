@@ -799,7 +799,7 @@ function hookLinking(): void {
   if (typeof Linking.addEventListener === 'function') Linking.addEventListener('url', (e: any) => e && e.url && sendEv('link', 'open', maskUrl(e.url)));
   if (typeof Linking.getInitialURL === 'function') {
     Linking.getInitialURL().then(
-      (url: string | null) => {
+      (url: string | null | undefined) => {
         // sent once the viewer has said what it captures
         if (url) setTimeout(() => sendEv('link', 'open', maskUrl(url), 'launch'), 1500);
       },
@@ -1101,7 +1101,7 @@ function errText(err: unknown): string {
 }
 
 function perfNow(): number {
-  return typeof performance !== 'undefined' && performance.now ? performance.now() : Date.now();
+  return G.performance && typeof G.performance.now === 'function' ? G.performance.now() : Date.now();
 }
 
 function rid(): string {

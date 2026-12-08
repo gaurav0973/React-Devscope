@@ -66,7 +66,7 @@ export function isTypeScript(ctx, entry) {
   // a TS config alone is common in JS apps; look at the app's own sources
   let ts = 0, js = 0;
   for (const f of sourceFiles(ctx)) /\.tsx?$/.test(f) ? ts++ : js++;
-  return ts > js;
+  return ts > 0 && ts >= js; // a tie (index.js + App.tsx, the React Native template) is a TS app
 }
 
 /** Where DevScope's files go in the app, following the app's own layout. */

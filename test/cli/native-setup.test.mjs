@@ -120,3 +120,18 @@ test('React Native: a file edited after setup keeps its new code on uninstall', 
     remove(dir);
   }
 });
+
+test('the React Native template (index.js + App.tsx + tsconfig) gets the TypeScript client', () =>
+  roundTrip(
+    {
+      'package.json': { dependencies: RN },
+      'tsconfig.json': '{ "extends": "@react-native/typescript-config" }',
+      'index.js': "/**\n * @format\n */\n\nimport { AppRegistry } from 'react-native';\nimport App from './App';\nAppRegistry.registerComponent('app', () => App);\n",
+      'App.tsx': 'export default () => null;\n',
+    },
+    (dir, out) => {
+      assert.match(out, /entry index\.js · TypeScript/);
+      assert.ok(exists(dir, 'devscope/devscope.ts'));
+      assert.match(read(dir, 'index.js'), /^\/\*\*\n \* @format\n \*\/\n\nimport '\.\/devscope\/boot'; \/\/ devscope/);
+    },
+  ));

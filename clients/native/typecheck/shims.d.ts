@@ -11,7 +11,7 @@ declare module 'react-native' {
   export const AppState: { addEventListener(type: 'change', listener: (state: string) => void): { remove(): void } };
   export const Linking: {
     openURL(url: string): Promise<any>;
-    getInitialURL(): Promise<string | null>;
+    getInitialURL(): Promise<string | null | undefined>;
     addEventListener(type: 'url', handler: (e: { url: string }) => void): { remove(): void };
   };
   export const NativeModules: { [name: string]: any };
