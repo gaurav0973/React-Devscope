@@ -2,6 +2,27 @@
 
 ## Unreleased
 
+- **React Native client restored** (`clients/native/`): API calls through XMLHttpRequest (so
+  fetch and axios, each shown once; fetch's Blob responses are read as text), a native fetch,
+  WebSocket, EventSource, React Navigation screens (`createNavigationContainerRef`,
+  `useNavigationContainerRef`, or a `createRef` / `useRef` read once set), touches as new rounds,
+  JS errors (React Native's own handler still runs), links, Firebase messaging, Notifee, Firebase
+  Analytics, Facebook AppEvents, WebEngage, Razorpay, WebView messages, and axios instances with
+  their own adapter. An Android emulator without `adb reverse` is found at 10.0.2.2.
+- Expo Router apps with no index file start from `app/_layout` (package.json is not edited).
+- Next.js: when both `app/` and `src/app/` exist, the root one is used, as Next.js does
+  (instrumentation-client went into `src/`). Next.js < 15.3 with a Pages Router and no
+  `pages/_app` gets Next.js's default `_app` with the import, instead of stopping.
+- A second DevScope process (another Claude Code session) can now drive the viewer: its tools
+  are passed to the process that owns the port, and still return only constant strings.
+- Web: analytics events from gtag / Google Tag Manager (`dataLayer`, also after GTM takes over
+  `push`) and Segment (`window.analytics`); named EventSource events (`event: price`).
+- Fixed: a response the app cancels (`reader.cancel()`, `body.cancel()`, leaving `for await`)
+  was still downloaded up to 10 MB for DevScope's copy; now the download stops.
+- Fixed: on Windows, `%NAME%`, `!`, `^` and `&` in arguments passed to npx / npm / claude could be
+  changed by cmd.exe; arguments now arrive exactly (`.cmd` files included).
+- Fixed: a viewer tab that stopped reading made the server buffer every new event for it; past
+  64 MB of backlog the stream is closed, and the viewer reconnects and replays.
 - **Changed:** the viewer port is set with `DEVSCOPE_PORT` (was `PORT`, which dev setups often
   export for the app's own server, so DevScope took the app's port).
 - **Changed:** unknown flags are errors (a typo such as `--dryrun` used to be ignored and write

@@ -90,7 +90,7 @@ export default definePlatform({
       hooks: [
         'fetch and XMLHttpRequest: every API call, axios / React Query / SWR / Apollo included',
         'route changes as screens (React Router, Next.js, TanStack Router, hash routes)',
-        'WebSocket, EventSource, console, JS errors, links (when switched on in the viewer)',
+        'WebSocket, EventSource (named events too), console, JS errors, links, analytics: gtag / GTM dataLayer, Segment (when switched on in the viewer)',
       ],
       dest, files, patches,
       manual: flavor.id === 'next' && !forced ? nextNotes(ctx, deps, ctx.rel(start.path)) : [],

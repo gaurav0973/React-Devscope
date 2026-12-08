@@ -35,8 +35,8 @@ The kind of app is read from `package.json`: `react-native` means React Native; 
 | Create React App / webpack | first line of `src/index.*` / `src/main.*` | none |
 | Next.js 15.3+ | `instrumentation-client.ts` (created, or first line added) | none |
 | Next.js < 15.3, App Router | `<DevScopeClient />` rendered first in `app/layout` `<body>` | none |
-| Next.js < 15.3, Pages Router | first line of `pages/_app` | none |
-| React Native | first line of `index.js` | one line after each `axios.create()` and navigation ref; push and WebView handlers wrapped |
+| Next.js < 15.3, Pages Router | first line of `pages/_app` (created if there is none) | none |
+| React Native / Expo | first line of `index.js` (or `App.tsx`; Expo Router: `app/_layout.tsx`) | one line after each `axios.create()` and navigation ref; push and WebView handlers wrapped |
 
 Pass `--entry=<file>` if your entry is somewhere else.
 
@@ -45,6 +45,17 @@ RTK Query… are covered with no extra setup), and turns route changes into scre
 Next.js, TanStack Router, hash routes). The boot file calls `installDevScope()` behind the
 bundler's dev check (`import.meta.env.DEV` or `process.env.NODE_ENV === 'development'`), so the
 bundler drops it from production builds.
+
+**React Native** hooks `XMLHttpRequest`, which React Native's `fetch` and axios both run on, so
+every API call shows once (a native `fetch` that bypasses it, such as `expo/fetch`, is hooked
+too). Screens come from React Navigation: `init` adds `attachNavigation(navigationRef)` after the
+ref you pass to `<NavigationContainer ref={…}>`. Firebase messaging, Notifee, Firebase Analytics,
+Facebook AppEvents, WebEngage and Razorpay are hooked when they are in `package.json`. Android:
+run `adb reverse tcp:7788 tcp:7788` (an emulator without it is found at `10.0.2.2`).
+
+The viewer's optional switches (realtime, console, links, analytics, push, payments, WebView)
+are off by default; turn them on in the viewer. On the web, analytics means gtag / Google Tag
+Manager (`dataLayer`) and Segment (`window.analytics`).
 
 **Next.js:** only browser-side activity is captured (client fetches, client navigation, RSC
 requests). Calls made on the server (Server Components, route handlers, `getServerSideProps`)
@@ -100,6 +111,8 @@ src/server/             viewer + MCP server
   cors.mjs              which browser pages may send events
   http-server.mjs       routes
   mcp-server.mjs        Claude's tools (constant-string results)
+  viewer-commands.mjs   what each tool does to the viewer (also run for a second process: POST /cmd)
+  viewer-relay.mjs      a second DevScope process passes its tools to the one that owns the port
   viewer/               index.html, styles.css, theme-dark.css, app.js (the viewer page)
 src/cli/
   commands/             one file per command
@@ -108,7 +121,7 @@ src/cli/
     web/                React web: bundler strategies (flavors.mjs), Next.js, production check
   lib/                  output, args, process, project, js-source, manifest, transpile, mcp
 clients/web/            browser client (TypeScript; stripped to JS for JS apps)
-clients/native/         React Native client (see its README)
+clients/native/         React Native client (TypeScript; see its README)
 setup/SKILL.md          Claude Code skill
 test/                   node:test suites (npm test)
 ```
@@ -121,7 +134,8 @@ to `platforms/web/flavors.mjs`.
 
 ```bash
 npm install
-npm test                  # unit, CLI round-trips (Vite, CRA, Next.js 13/14/15) and browser e2e
-npm run typecheck:client  # strict TypeScript check of the web client
+npm test                  # unit, CLI round-trips (Vite, CRA, Next.js 13/14/15, React Native, Expo)
+                          # and client e2e (simulated browser and React Native runtime)
+npm run typecheck:client  # strict TypeScript check of both clients
 npm pack --dry-run        # what would be published
 ```

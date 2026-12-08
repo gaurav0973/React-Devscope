@@ -74,7 +74,7 @@ const SENSITIVE_KEY = /token|secret|passw|cookie|session|api[-_]?key|auth[-_]?ke
 const TEXTY = /json|text|xml|javascript|ecmascript|x-www-form-urlencoded|graphql|html|csv/i;
 // Requests the dev server makes for itself (hot reload, error overlay): not the app's calls.
 const DEV_NOISE = /\.hot-update\.(json|js)|\/__nextjs|\/_next\/webpack-hmr|\/@vite\/|\/@react-refresh|\/__vite_ping|\/sockjs-node/;
-const CATEGORY: Record<string, string> = { console: 'console', socket: 'realtime', sse: 'realtime', link: 'links' };
+const CATEGORY: Record<string, string> = { console: 'console', socket: 'realtime', sse: 'realtime', link: 'links', analytics: 'analytics' };
 const LEVELS: ConsoleLevel[] = ['log', 'info', 'warn', 'error', 'debug'];
 
 let S: State | null = null;
@@ -111,7 +111,7 @@ export function installDevScope(config: DevScopeWebConfig = {}): void {
 
   // boot imports this first, so a throw here would stop the app: each hook fails on its own,
   // silently (a frozen window.fetch, a WebSocket polyfill that cannot be subclassed…)
-  for (const hook of [hookFetch, hookXhr, hookWebSocket, hookEventSource, hookHistory, hookPage]) {
+  for (const hook of [hookFetch, hookXhr, hookWebSocket, hookEventSource, hookHistory, hookPage, hookAnalytics]) {
     try {
       hook(w);
     } catch {
@@ -641,6 +641,17 @@ function hookEventSource(w: any): void {
           this.addEventListener('open', () => sendEv('sse', 'open', name));
           this.addEventListener('message', e => sendEv('sse', 'receive', name, (e as MessageEvent).lastEventId ? 'id ' + (e as MessageEvent).lastEventId : '', payload((e as MessageEvent).data)));
           this.addEventListener('error', () => sendEv('sse', 'error', name, '', null, this.readyState === 2 ? 'Closed' : 'Connection error'));
+          // named events ("event: price") reach only listeners for that name: listen along with the app
+          const self = this as any;
+          const add = self.addEventListener;
+          const named = new Set<string>();
+          self.addEventListener = function (this: unknown, type: unknown, ...rest: unknown[]) {
+            if (typeof type === 'string' && !/^(open|message|error)$/.test(type) && !named.has(type)) {
+              named.add(type);
+              add.call(self, type, (e: MessageEvent) => sendEv('sse', 'receive', name, 'event ' + type + (e.lastEventId ? ', id ' + e.lastEventId : ''), payload(e.data)));
+            }
+            return add.call(this, type, ...rest);
+          };
         }
       } catch {
         /* ignore */
@@ -648,6 +659,108 @@ function hookEventSource(w: any): void {
     }
   }
   w.EventSource = DevScopeEventSource;
+}
+
+// ---------------------------------------------------------------------------------------------
+// analytics (sent when "Analytics" is on in the viewer): gtag and Google Tag Manager push to
+// window.dataLayer; Segment's analytics.js is window.analytics
+// ---------------------------------------------------------------------------------------------
+function hookAnalytics(w: any): void {
+  watchGlobal(w, 'dataLayer', v => Array.isArray(v) && tapDataLayer(v));
+  // Segment's snippet is an Array stub that queues calls and replays them on the real object:
+  // only the real one is tapped, so each call is reported once
+  watchGlobal(w, 'analytics', v => v && typeof v === 'object' && !Array.isArray(v) && tapSegment(v));
+}
+
+/** Calls onValue with window[name] now and each time the page assigns it. */
+function watchGlobal(w: any, name: string, onValue: (v: any) => unknown): void {
+  const d = Object.getOwnPropertyDescriptor(w, name);
+  const safe = (v: unknown) => {
+    try {
+      onValue(v);
+    } catch {
+      /* ignore */
+    }
+  };
+  if (d && (!d.configurable || d.get || d.set)) return safe(w[name]); // someone else's: tap what is there
+  let value = d ? d.value : undefined;
+  if (value !== undefined) safe(value);
+  Object.defineProperty(w, name, {
+    configurable: true,
+    enumerable: true,
+    get: () => value,
+    set: v => {
+      value = v;
+      safe(v);
+    },
+  });
+}
+
+/**
+ * dataLayer.push, kept tapped even when GTM replaces push with its own function. GTM keeps the
+ * push it found (this one) and calls it from its own: that call, made while a push is already
+ * being reported, goes straight to the array's push (no loop, reported once).
+ */
+function tapDataLayer(dl: any[]): void {
+  if (Object.getOwnPropertyDescriptor(dl, 'push')?.get) return;
+  const base: (...items: unknown[]) => number = dl.push;
+  let push = base;
+  let inPush = false;
+  const tapped = function (this: unknown, ...items: unknown[]) {
+    if (inPush) return base.apply(this, items);
+    for (const it of items) {
+      try {
+        dataLayerEvent(it);
+      } catch {
+        /* ignore */
+      }
+    }
+    inPush = true;
+    try {
+      return push.apply(this, items);
+    } finally {
+      inPush = false;
+    }
+  };
+  Object.defineProperty(dl, 'push', { configurable: true, enumerable: false, get: () => tapped, set: f => (push = f) });
+}
+
+function dataLayerEvent(it: any): void {
+  if (it == null || typeof it !== 'object') return;
+  // gtag('event', 'purchase', {...}) pushes its arguments object
+  if (typeof it.length === 'number' && typeof it[0] === 'string') {
+    const [cmd, target, params] = [it[0], it[1], it[2]];
+    if (cmd === 'js') return;
+    sendEv('analytics', cmd, typeof target === 'string' ? target : cmd, 'gtag', maskBody(safeStringify(cmd === 'event' ? params : Array.prototype.slice.call(it, 1))));
+    return;
+  }
+  if (typeof it.event === 'string') sendEv('analytics', 'event', it.event, 'dataLayer', maskBody(safeStringify(it)));
+}
+
+function tapSegment(a: any): void {
+  const calls: Record<string, (args: any[]) => [string, unknown]> = {
+    track: x => [String(x[0]), x[1]],
+    page: x => [typeof x[0] === 'string' ? (typeof x[1] === 'string' ? x[0] + ' / ' + x[1] : x[0]) : location.pathname, x.find((v: unknown) => v && typeof v === 'object')],
+    screen: x => [String(x[0]), x[1]],
+    identify: x => [typeof x[0] === 'string' ? 'identify' : 'identify (anonymous)', typeof x[0] === 'string' ? { userId: x[0], traits: x[1] } : x[0]],
+    group: x => [String(x[0]), x[1]],
+    alias: x => [String(x[0]), null],
+  };
+  for (const m of Object.keys(calls)) {
+    const orig = a[m];
+    if (typeof orig !== 'function' || orig.__devscope) continue;
+    const tapped = function (this: unknown, ...args: any[]) {
+      try {
+        const [name, data] = calls[m](args);
+        sendEv('analytics', m, name, 'Segment', maskBody(safeStringify(data)));
+      } catch {
+        /* ignore */
+      }
+      return orig.apply(this, args);
+    };
+    (tapped as any).__devscope = true;
+    a[m] = tapped;
+  }
 }
 
 // ---------------------------------------------------------------------------------------------
