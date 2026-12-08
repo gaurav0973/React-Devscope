@@ -13,7 +13,8 @@ description: Set up DevScope (react-devscope) in a React, Next.js or React Nativ
 3. Check it: `npx react-devscope doctor`. Offer `--bundle` to prove production builds are clean
    (for Next.js, `next dev` must be stopped first).
 4. Tell the user to start the app in dev mode and open http://localhost:7788. React Native on an
-   Android device also needs `adb reverse tcp:7788 tcp:7788`.
+   Android device also needs `adb reverse tcp:7788 tcp:7788`. A physical iPhone (or a phone on
+   Wi-Fi) needs the opt-in network port: see "Physical phones" in the package README.
 
 To remove it: `npx react-devscope uninstall` (restores every edited file exactly).
 

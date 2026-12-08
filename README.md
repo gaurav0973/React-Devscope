@@ -99,6 +99,14 @@ no counts, names, URLs, status codes or snippets ever reach Claude.
   Masking is key-based: names, addresses and free text stay visible.
 - A copied cURL carries live credentials. Re-running a POST, PUT or DELETE repeats its effect.
 - If your app sets a Content-Security-Policy, allow `connect-src http://localhost:7788` in dev.
+- **Physical phones on Wi-Fi** (an iPhone, or Android without USB) cannot reach `127.0.0.1`.
+  Opt in by starting DevScope with `DEVSCOPE_LAN_TOKEN=<a secret of 16+ characters>` (for
+  Claude Code: `claude mcp add devscope -e DEVSCOPE_LAN_TOKEN=... -- npx -y react-devscope serve`)
+  and setting the same secret as `token` in the app's `devscopeConfig`. DevScope then also
+  listens on port 7789 (`DEVSCOPE_LAN_PORT`) of your network, which **only takes events in**:
+  `POST /ingest` with the token, never from a browser page. The viewer, its stream and every
+  control stay on `127.0.0.1`, so nothing on the network can read your data. The app finds the
+  computer through Metro's address. Your firewall may ask to allow Node.js on private networks.
 
 ## Repository layout
 

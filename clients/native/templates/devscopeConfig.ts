@@ -12,6 +12,10 @@ export const DEVSCOPE_CONFIG: DevScopeConfig = {
   mask: false,
   // More keys to mask when mask is true, e.g. ['customerId'].
   sensitiveKeys: [],
+  // A physical phone on Wi-Fi (e.g. an iPhone): start DevScope with DEVSCOPE_LAN_TOKEN=<a secret of
+  // 16+ characters> and put the same secret here. Events then go to this computer's port 7789,
+  // which only takes events in (the viewer itself stays on this computer).
+  // token: 'replace-with-your-secret',
   // Calls to leave out: part of the URL, or a RegExp, e.g. ['google-analytics.com'].
   ignoreUrls: [],
 };

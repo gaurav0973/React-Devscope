@@ -26,6 +26,12 @@ export type DevScopeConfig = {
   mask?: boolean;
   /** More keys to mask (case-insensitive, part of the key is enough), on top of the defaults. */
   sensitiveKeys?: string[];
+  /**
+   * A physical phone on Wi-Fi (an iPhone cannot use adb reverse): the same secret as the
+   * DEVSCOPE_LAN_TOKEN DevScope was started with (16+ characters). Events then go to the
+   * computer's network port 7789, which takes events in only. Leave it out otherwise.
+   */
+  token?: string;
   /** URLs to leave out: part of the URL, or a RegExp. */
   ignoreUrls?: Array<string | RegExp>;
 };
@@ -93,11 +99,11 @@ export function installDevScope(config: DevScopeConfig = {}): void {
   if (!XHR && typeof G.fetch !== 'function') return;
 
   S = {
-    url: (config.url || defaultUrl()).replace(/\/+$/, ''),
+    url: (config.url || defaultUrl(config.token)).replace(/\/+$/, ''),
     mask: !!config.mask,
     extraKeys: (config.sensitiveKeys || []).map(k => k.toLowerCase()),
     ignore: config.ignoreUrls || [],
-    post: makePoster(XHR, G.fetch),
+    post: makePoster(XHR, G.fetch, config.token),
     conn: 'unknown',
     queue: [],
     chain: Promise.resolve(),
@@ -130,10 +136,16 @@ export function installDevScope(config: DevScopeConfig = {}): void {
   }
 }
 
-/** The viewer as the device sees it: the computer's loopback (adb reverse, iOS simulator, or 10.0.2.2). */
-function defaultUrl(): string {
+/**
+ * The viewer as the device sees it: the computer's loopback (adb reverse, iOS simulator, or
+ * 10.0.2.2). With a token (a physical phone on Wi-Fi): the computer Metro runs on, at DevScope's
+ * network port 7789 (the server must be started with the same DEVSCOPE_LAN_TOKEN).
+ */
+function defaultUrl(token: string | undefined): string {
   try {
     const script: string = (NativeModules && NativeModules.SourceCode && NativeModules.SourceCode.scriptURL) || '';
+    const host = /^https?:\/\/([^/:?#]+)/.exec(script);
+    if (token && host && !/^(localhost|127\.0\.0\.1)$/.test(host[1])) return 'http://' + host[1] + ':7789';
     if (Platform.OS === 'android' && /^https?:\/\/10\.0\.(2|3)\.2[:/]/.test(script)) return 'http://' + /10\.0\.\d\.2/.exec(script)![0] + ':7788';
   } catch {
     /* fall through */
@@ -145,14 +157,15 @@ function defaultUrl(): string {
 // talking to the viewer: with the original XMLHttpRequest (before the hook), so DevScope's own
 // posts are never captured and never loop
 // ---------------------------------------------------------------------------------------------
-function makePoster(XHR: any, origFetch: any): State['post'] {
+function makePoster(XHR: any, origFetch: any, token?: string): State['post'] {
+  const headers: Record<string, string> = token ? { 'content-type': 'application/json', 'x-devscope-token': token } : { 'content-type': 'application/json' };
   const open = XHR && XHR.prototype.open;
   const setHeader = XHR && XHR.prototype.setRequestHeader;
   const sendXhr = XHR && XHR.prototype.send;
   return (url, body) =>
     new Promise(resolve => {
       if (!XHR) {
-        origFetch(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body }).then(
+        origFetch(url, { method: 'POST', headers, body }).then(
           (r: any) => resolve({ status: r.status, capture: r.headers.get('x-capture') }),
           () => resolve({ status: 0, capture: null }),
         );
@@ -178,7 +191,7 @@ function makePoster(XHR: any, origFetch: any): State['post'] {
       };
       try {
         open.call(x, 'POST', url);
-        setHeader.call(x, 'content-type', 'application/json');
+        for (const k of Object.keys(headers)) setHeader.call(x, k, headers[k]);
         x.timeout = 5000;
         sendXhr.call(x, body);
       } catch {

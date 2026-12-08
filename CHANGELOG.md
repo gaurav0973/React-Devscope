@@ -9,6 +9,10 @@
   JS errors (React Native's own handler still runs), links, Firebase messaging, Notifee, Firebase
   Analytics, Facebook AppEvents, WebEngage, Razorpay, WebView messages, and axios instances with
   their own adapter. An Android emulator without `adb reverse` is found at 10.0.2.2.
+- Physical phones on Wi-Fi (an iPhone cannot use adb reverse): opt-in network port
+  (`DEVSCOPE_LAN_TOKEN`, port 7789) that only takes events in, with the token; `token` in the
+  React Native `devscopeConfig`. The viewer stays on 127.0.0.1.
+- Run on a real Android emulator (React Native 0.88): calls, screens, sockets reached the viewer.
 - Checked in real apps: Vite 8 + React 19 (TypeScript 7), Next.js 16.5 (App Router), and React
   Native 0.88 (typecheck against its own types, Metro dev and release bundles).
 - Fixed: the web client failed a new Vite app's `tsc -b` (so `npm run build`) under TypeScript 7

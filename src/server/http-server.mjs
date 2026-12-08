@@ -5,6 +5,8 @@
 //   POST /clear    viewer: forget everything
 //   POST /capture  viewer: which optional kinds to capture
 //   POST /cmd      a second DevScope process: run one of Claude's tools on this viewer
+// and, only with DEVSCOPE_LAN_TOKEN, a second port on the network that takes POST /ingest only
+import crypto from 'node:crypto';
 import http from 'node:http';
 import { BROWSER_HOSTS, MAX_INGEST_BYTES, VIEWER_ORIGINS } from './config.mjs';
 import { corsHeaders, isAllowedOrigin, preflightHeaders } from './cors.mjs';
@@ -45,6 +47,51 @@ function send(res, code, body = '', headers = {}) {
   res.end(body);
 }
 
+/** Reads one event from the app and keeps it (shared by the local server and the LAN port). */
+async function receiveEvent(store, req, res, cors) {
+  if (!isJson(req)) return send(res, 415, 'content-type must be application/json', cors);
+  let ev;
+  try {
+    // normalize can throw too (a body nested too deep to re-serialize): still a bad request
+    ev = normalize(JSON.parse(await readBody(req, MAX_INGEST_BYTES)));
+  } catch (e) {
+    if (e.code === 413) return send(res, 413, 'too large', cors);
+    return send(res, 400, 'bad request', cors);
+  }
+  if (!ev) return send(res, 400, 'bad event', cors);
+  const headers = { ...cors, ...store.captureHeader() };
+  // Switched off in the viewer: not kept (the app stops sending once it sees the header).
+  if (ev.type === 'ev' && !store.isCaptured(EV_CATEGORY[ev.kind])) return send(res, 204, '', headers);
+  if (ev.type !== 'hello') store.push(ev);
+  return send(res, 204, '', headers);
+}
+
+const digest = s => crypto.createHash('sha256').update(String(s)).digest();
+const tokenMatches = (given, token) => typeof given === 'string' && crypto.timingSafeEqual(digest(given), digest(token));
+
+/**
+ * Opt-in (DEVSCOPE_LAN_TOKEN): a port on the network for phones that cannot reach this computer's
+ * loopback (a physical iPhone, an Android phone over Wi-Fi). It ONLY takes events in: POST /ingest
+ * with the token, from apps (a browser page is refused). Nothing can be read through it; the
+ * viewer, its stream, /clear and /cmd stay on 127.0.0.1.
+ * @param {ReturnType<import('./event-store.mjs').createEventStore>} store
+ */
+export function createLanIngestServer(store, token) {
+  const server = http.createServer(async (req, res) => {
+    try {
+      const path = new URL(req.url || '/', 'http://x').pathname;
+      if (req.method !== 'POST' || path !== '/ingest') return send(res, 404, 'not found');
+      if (req.headers.origin !== undefined) return send(res, 403, 'forbidden');
+      if (!tokenMatches(req.headers['x-devscope-token'], token)) return send(res, 401, 'token required');
+      return await receiveEvent(store, req, res, {});
+    } catch {
+      if (!res.headersSent) send(res, 400, 'bad request');
+    }
+  });
+  server.on('error', err => log('LAN port error:', err.code || err.message));
+  return server;
+}
+
 /** @param {ReturnType<import('./event-store.mjs').createEventStore>} store */
 export function createHttpServer(store) {
   // ---- app -> viewer (no Host check: the device reaches us as 10.0.2.2, localhost…) ----
@@ -54,26 +101,11 @@ export function createHttpServer(store) {
     return send(res, 204, '', preflightHeaders(origin));
   }
 
-  async function ingest(req, res) {
+  function ingest(req, res) {
     // A browser always sends Origin: only local dev-server pages may post. React Native sends none.
     const origin = req.headers.origin;
     if (origin !== undefined && !isAllowedOrigin(origin)) return send(res, 403, 'forbidden');
-    const cors = origin ? corsHeaders(origin) : {};
-    if (!isJson(req)) return send(res, 415, 'content-type must be application/json', cors);
-    let ev;
-    try {
-      // normalize can throw too (a body nested too deep to re-serialize): still a bad request
-      ev = normalize(JSON.parse(await readBody(req, MAX_INGEST_BYTES)));
-    } catch (e) {
-      if (e.code === 413) return send(res, 413, 'too large', cors);
-      return send(res, 400, 'bad request', cors);
-    }
-    if (!ev) return send(res, 400, 'bad event', cors);
-    const headers = { ...cors, ...store.captureHeader() };
-    // Switched off in the viewer: not kept (the app stops sending once it sees the header).
-    if (ev.type === 'ev' && !store.isCaptured(EV_CATEGORY[ev.kind])) return send(res, 204, '', headers);
-    if (ev.type !== 'hello') store.push(ev);
-    return send(res, 204, '', headers);
+    return receiveEvent(store, req, res, origin ? corsHeaders(origin) : {});
   }
 
   // ---- viewer (browser on this computer) ----

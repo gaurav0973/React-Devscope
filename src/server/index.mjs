@@ -8,9 +8,10 @@
 //  - stdout belongs to the MCP protocol. All logging goes to stderr (log.mjs) and never
 //    includes event contents.
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
-import { HOST, PORT, VIEWER_URL } from './config.mjs';
+import os from 'node:os';
+import { HOST, LAN_PORT, LAN_TOKEN, LAN_TOKEN_TOO_SHORT, PORT, VIEWER_URL } from './config.mjs';
 import { createEventStore } from './event-store.mjs';
-import { createHttpServer } from './http-server.mjs';
+import { createHttpServer, createLanIngestServer } from './http-server.mjs';
 import { log } from './log.mjs';
 import { createMcpServer } from './mcp-server.mjs';
 
@@ -44,6 +45,18 @@ export async function startServer() {
   httpServer.listen(PORT, HOST, () => {
     status.listening = true;
     log(`viewer on http://${HOST}:${PORT} (open ${VIEWER_URL})`);
+    // only the process that owns the viewer takes events from phones on the network
+    if (LAN_TOKEN) startLanPort(store);
   });
+  if (LAN_TOKEN_TOO_SHORT) log('DEVSCOPE_LAN_TOKEN is shorter than 16 characters: the network port stays off.');
   await mcp.connect(new StdioServerTransport());
+}
+
+/** Opt-in port on the network for physical phones: events in only, with the token. */
+function startLanPort(store) {
+  const lan = createLanIngestServer(store, LAN_TOKEN);
+  lan.listen(LAN_PORT, '0.0.0.0', () => {
+    const ips = Object.values(os.networkInterfaces()).flat().filter(i => i && i.family === 'IPv4' && !i.internal).map(i => i.address);
+    log(`network port ${LAN_PORT} takes events from phones (token required; nothing can be read through it): ${ips.map(ip => `http://${ip}:${LAN_PORT}`).join(', ') || 'no network address found'}`);
+  });
 }

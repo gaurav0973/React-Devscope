@@ -8,6 +8,16 @@ export const PORT = Number.isInteger(port) && port > 0 && port < 65536 ? port : 
 export { HOST };
 export const VIEWER_URL = viewerUrl(PORT);
 
+/**
+ * Opt-in network port for physical phones (DEVSCOPE_LAN_TOKEN, at least 16 characters): takes
+ * events in only, with this token. Off when unset or too short (a guessable token is no lock).
+ */
+const lanToken = String(process.env.DEVSCOPE_LAN_TOKEN || '');
+export const LAN_TOKEN = lanToken.length >= 16 ? lanToken : null;
+export const LAN_TOKEN_TOO_SHORT = lanToken.length > 0 && !LAN_TOKEN;
+const lanPort = Number(process.env.DEVSCOPE_LAN_PORT);
+export const LAN_PORT = Number.isInteger(lanPort) && lanPort > 0 && lanPort < 65536 ? lanPort : PORT + 1;
+
 /** Events kept in memory; the oldest go first beyond this. */
 export const MAX_EVENTS = 2000;
 
