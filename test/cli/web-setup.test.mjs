@@ -100,6 +100,36 @@ test('Next.js 13, Pages Router: import first in pages/_app', () =>
     dir => assert.match(read(dir, 'pages/_app.js').split('\n')[0], /^import '\.\.\/devscope\/boot'; \/\/ devscope/),
   ));
 
+test('Next.js 13, Pages Router without pages/_app: creates the default App with the import', () =>
+  roundTrip(
+    {
+      'package.json': { dependencies: { next: '13.5.0', react: '18.2.0' } },
+      'tsconfig.json': '{}',
+      'pages/index.tsx': 'export default () => null;\n',
+    },
+    dir => {
+      const app = read(dir, 'pages/_app.tsx');
+      assert.match(app, /^\/\/ devscope: created by DevScope.*\nimport '\.\.\/devscope\/boot'; \/\/ devscope/);
+      assert.match(app, /export default function App\(\{ Component, pageProps \}: AppProps\) \{\n  return <Component \{\.\.\.pageProps\} \/>;/);
+    },
+  ));
+
+test('Next.js with both app/ and src/app/: uses the root app/, as Next.js does', () =>
+  roundTrip(
+    {
+      'package.json': { dependencies: { next: '15.4.0', react: '19.1.0' } },
+      'tsconfig.json': '{}',
+      'app/layout.tsx': LAYOUT,
+      'src/app/layout.tsx': LAYOUT,
+      'src/lib/util.ts': 'export const x = 1;\n',
+    },
+    dir => {
+      assert.ok(exists(dir, 'instrumentation-client.ts'), 'next to the app/ Next.js uses');
+      assert.ok(!exists(dir, 'src/instrumentation-client.ts'));
+      assert.match(read(dir, 'instrumentation-client.ts'), /import '\.\/src\/devscope\/boot'; \/\/ devscope/);
+    },
+  ));
+
 test('a folder without React is refused with a clear message', () => {
   const dir = makeApp({ 'package.json': { dependencies: { express: '4' } } });
   try {

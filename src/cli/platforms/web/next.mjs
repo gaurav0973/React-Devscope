@@ -25,24 +25,41 @@ function supportsInstrumentationClient(ctx, deps) {
   return major > 15 || (major === 15 && minor >= 3);
 }
 
-/** Next.js keeps app/ and pages/ either at the root or in src/. */
-const routerRoots = ctx => ['src/', ''].filter(r => ['app', 'pages'].some(d => fs.existsSync(path.join(ctx.appDir, r + d))));
+const isDir = (ctx, rel) => fs.existsSync(path.join(ctx.appDir, rel)) && fs.statSync(path.join(ctx.appDir, rel)).isDirectory();
+
+/**
+ * Where Next.js reads app/ and pages/ from: the project root, or src/. When both have them,
+ * Next.js uses the root ones and ignores src/app and src/pages, so the root comes first.
+ * @returns {''|'src/'}
+ */
+function routerRoot(ctx) {
+  if (isDir(ctx, 'app') || isDir(ctx, 'pages')) return '';
+  if (isDir(ctx, 'src/app') || isDir(ctx, 'src/pages')) return 'src/';
+  return '';
+}
+
+// Next.js < 15.3, Pages Router without pages/_app: Next.js's own default App, plus the boot import
+const pagesApp = ts =>
+  ts
+    ? "import type { AppProps } from 'next/app';\n\nexport default function App({ Component, pageProps }: AppProps) {\n  return <Component {...pageProps} />;\n}\n"
+    : 'export default function App({ Component, pageProps }) {\n  return <Component {...pageProps} />;\n}\n';
 
 /** @returns {import('./flavors.mjs').StartPoint} */
 export function nextStartPoint(ctx, deps, ts) {
-  const roots = routerRoots(ctx);
+  const base = routerRoot(ctx);
   if (supportsInstrumentationClient(ctx, deps)) {
-    const base = roots[0] === 'src/' ? 'src/' : '';
     const existing = findFile(ctx, [base + 'instrumentation-client'], ['.ts', '.js', '.tsx', '.jsx', '.mjs']);
     if (existing) return { kind: 'file', path: existing };
     return { kind: 'create', path: path.join(ctx.appDir, base + 'instrumentation-client' + (ts ? '.ts' : '.js')) };
   }
-  const bases = roots.length ? roots : ['src/', ''];
-  const layout = findFile(ctx, bases.map(r => r + 'app/layout'));
+  const layout = findFile(ctx, [base + 'app/layout']);
   if (layout) return { kind: 'layout', path: layout };
-  const appFile = findFile(ctx, bases.map(r => r + 'pages/_app'));
+  const appFile = findFile(ctx, [base + 'pages/_app']);
   if (appFile) return { kind: 'file', path: appFile };
-  fail('Next.js older than 15.3 and no app/layout or pages/_app found. Upgrade Next.js, or pass the file to start from with --entry=<file>.');
+  if (isDir(ctx, base + 'pages')) {
+    return { kind: 'create', path: path.join(ctx.appDir, base + 'pages', '_app' + (ts ? '.tsx' : '.js')), body: pagesApp(ts) };
+  }
+  fail(`Next.js older than 15.3 and no ${base}app/layout or ${base}pages/ found. Upgrade Next.js, or pass the file to start from with --entry=<file>.`);
 }
 
 /** What a Next.js user should know after setup. */

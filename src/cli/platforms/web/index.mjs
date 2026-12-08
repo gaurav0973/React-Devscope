@@ -70,7 +70,9 @@ export default definePlatform({
     const files = [clientFile(dest, lang), ...bootFiles(dest, flavor, lang)];
     const patches = [];
     if (start.kind === 'create') {
-      files.push({ path: start.path, body: `${MARK}: runs DevScope in the browser before the app (Next.js instrumentation-client)\n${importLine(start.path, dest)}\n` });
+      // a new file that only starts DevScope (instrumentation-client), or app code with the import first (pages/_app)
+      const head = start.body ? `${MARK}: created by DevScope (uninstall removes it if unchanged)\n` : `${MARK}: runs DevScope in the browser before the app (Next.js instrumentation-client)\n`;
+      files.push({ path: start.path, body: head + importLine(start.path, dest) + '\n' + (start.body ? '\n' + start.body : '') });
     } else {
       const src = readText(start.path);
       if (ALREADY.test(src) && !ctx.force) fail(`${ctx.rel(start.path)} already starts DevScope. Run "doctor" to check it.`);

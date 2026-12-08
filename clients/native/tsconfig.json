@@ -1,0 +1,18 @@
+{
+  "//": "Type-checks the React Native client as strictly as an app might (npm run typecheck:client). Not shipped.",
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "lib": ["ES2022", "DOM"],
+    "strict": true,
+    "noEmit": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "verbatimModuleSyntax": true,
+    "isolatedModules": true,
+    "skipLibCheck": true,
+    "rootDirs": [".", "templates"]
+  },
+  "files": ["typecheck/shims.d.ts", "devscope.ts", "inspect.ts", "templates/devscopeConfig.ts", "templates/boot.ts"]
+}

@@ -14,13 +14,15 @@
     "src/",
     "clients/",
     "!clients/web/tsconfig.json",
+    "!clients/native/tsconfig.json",
+    "!clients/native/typecheck/",
     "setup/SKILL.md",
     "CHANGELOG.md"
   ],
   "scripts": {
     "start": "node bin/devscope.mjs serve",
     "test": "node --test \"test/**/*.test.mjs\"",
-    "typecheck:client": "npx -y -p typescript@5 tsc -p clients/web/tsconfig.json",
+    "typecheck:client": "npx -y -p typescript@5 tsc -p clients/web/tsconfig.json && npx -y -p typescript@5 tsc -p clients/native/tsconfig.json",
     "prepublishOnly": "npm test"
   },
   "engines": {

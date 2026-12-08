@@ -30,8 +30,11 @@ function findEntry(ctx, pkg) {
   // "main" may point into node_modules (classic Expo: node_modules/expo/AppEntry.js), which must
   // never be edited; Expo's AppEntry imports App first, so App.* is the app's own start.
   const main = pkg.main && !/(^|[\\/])node_modules[\\/]/.test(pkg.main) ? pkg.main : null;
-  const entry = findFile(ctx, [main, 'index', 'App'].filter(Boolean), ['', '.js', '.ts', '.tsx', '.jsx']);
-  if (!entry) fail('Could not find the app entry (index.js / index.ts / App.tsx). Set package.json "main", or pass --entry=<file>.');
+  // Expo Router ("main": "expo-router/entry", often no index file): the root layout is loaded
+  // before any screen, and editing it keeps package.json untouched
+  const entry = findFile(ctx, [main, 'index', 'App'].filter(Boolean), ['', '.js', '.ts', '.tsx', '.jsx'])
+    || findFile(ctx, ['app/_layout', 'src/app/_layout']);
+  if (!entry) fail('Could not find the app entry (index.js / index.ts / App.tsx / app/_layout.tsx). Set package.json "main", or pass --entry=<file>.');
   return fs.realpathSync.native(entry); // as spelled on disk, like the paths sourceFiles returns
 }
 
@@ -85,7 +88,12 @@ export default definePlatform({
 
     return {
       label: `React Native · entry ${ctx.rel(entry)} · ${ts ? 'TypeScript' : 'JavaScript'} · DevScope folder ${ctx.rel(dest)}`,
-      hooks: ['fetch, WebSocket, SSE, console, JS errors, links, touches (always)', ...boot.found],
+      hooks: [
+        'fetch and XMLHttpRequest: every API call, axios / React Query / SWR / Apollo included',
+        'screens from React Navigation (navigation ref); a touch starts a new round of calls',
+        'WebSocket, EventSource, console, JS errors, links, push, WebView (when switched on in the viewer)',
+        ...boot.found,
+      ],
       dest, files, patches, manual,
       meta: { platform: 'native', language: ts ? 'ts' : 'js', entry: ctx.rel(entry) },
     };

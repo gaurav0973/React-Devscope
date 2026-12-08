@@ -17,6 +17,7 @@ const fileStart = p => (p ? { kind: 'file', path: p } : null);
  * @property {'file'|'create'|'layout'} kind  file: add the import first; create: new file with
  *           only the import; layout: Next.js root layout, render a client component
  * @property {string} path
+ * @property {string} [body]  create only: app code to put after the import (Next.js pages/_app)
  */
 
 /** Vite: the module script in index.html is the entry. */
