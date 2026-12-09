@@ -1,7 +1,15 @@
 # Changelog
 
-## Unreleased
+## 0.3.0
 
+- **One-command install:** `init` now also sets up Claude Code when its CLI is installed: it
+  registers the devscope MCP (as before) and installs the setup skill in
+  `~/.claude/skills/devscope-setup`. `--no-skill` skips the skill; `--dry-run` lists both.
+- README: install section, "What it does not do", and limits stated as they are in the code.
+- Viewer: the footer and the empty state no longer say "masked" before any event shows it
+  (masking is off by default). ChaiUI review fixes: no shadow on the recent-searches list,
+  neutral borders on error boxes, an outlined dialog icon, fewer status colours, labels on the
+  search field and icon-only buttons.
 - **React Native client restored** (`clients/native/`): API calls through XMLHttpRequest (so
   fetch and axios, each shown once; fetch's Blob responses are read as text), a native fetch,
   WebSocket, EventSource, React Navigation screens (`createNavigationContainerRef`,

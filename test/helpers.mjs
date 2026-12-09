@@ -25,7 +25,7 @@ export const remove = dir => fs.rmSync(dir, { recursive: true, force: true });
 
 /** Runs `devscope <args>` in dir; never registers an MCP or starts a viewer. */
 export function cli(dir, ...args) {
-  const r = spawnSync(process.execPath, [BIN, ...args, dir, ...(args[0] === 'init' ? ['--no-mcp'] : [])], {
+  const r = spawnSync(process.execPath, [BIN, ...args, dir, ...(args[0] === 'init' ? ['--no-mcp', '--no-skill'] : [])], {
     encoding: 'utf8',
     env: { ...process.env, NO_COLOR: '1', PATH: '' }, // PATH empty: no claude / adb / npx found
   });

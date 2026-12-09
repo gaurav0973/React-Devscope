@@ -73,6 +73,7 @@
     return e;
   }
   function btn(cls, kids, onClick) { var b = h('button', cls, kids); b.type = 'button'; if (onClick) b.addEventListener('click', onClick); return b; }
+  function closeBtn() { var b = btn('btn icon', [icon('x', 15)], function () { S.selected = null; schedule(); }); b.setAttribute('aria-label', 'Close details'); b.title = 'Close details'; return b; }
   document.querySelectorAll('[data-icon]').forEach(function (n) { n.appendChild(icon(n.getAttribute('data-icon'), Number(n.getAttribute('data-size')) || 16)); });
 
   // ---- per-viewer preferences (theme, split width, last search text; never event data) -
@@ -659,7 +660,8 @@
     $('memCount').textContent = S.events.length + ' of ' + MAX + ' events in memory';
     var open = S.events.some(function (e) { return e.masked === false; });
     $('priv').classList.toggle('open', open);
-    $('privText').textContent = 'Local only · 127.0.0.1 · in memory · ' + (open ? 'not masked: tokens and personal data visible, careful when screen-sharing' : 'masked in the app');
+    // Say "masked" only once events prove it; with no events yet, claim nothing (masking is off by default).
+    $('privText').textContent = 'Local only · 127.0.0.1 · in memory' + (open ? ' · not masked: tokens and personal data visible, careful when screen-sharing' : S.events.length ? ' · masked in the app' : '');
     renderDetail();
 
     if (S.scrollTo != null) {
@@ -868,7 +870,7 @@
     var e = el('div', 'empty');
     e.appendChild(h('div', 'eicon', [icon('activity', 28)]));
     e.appendChild(el('h3', '', 'Waiting for your app'));
-    e.appendChild(h('p', '', ['Run a debug build of your React Native app, or your React web app in dev mode. Every API call and screen visit streams in here live, ', el('span', 'hl', 'masked in the app'), ' before it leaves (when masking is on).']));
+    e.appendChild(h('p', '', ['Run a debug build of your React Native app, or your React web app in dev mode. Every API call and screen visit streams in here ', el('span', 'hl', 'live, in order'), '. Nothing leaves this computer.']));
     var steps = el('div', 'steps');
     [['React web (browser)', 'npm run dev, same computer'], ['Android emulator', 'http://10.0.2.2:7788'], ['iOS simulator', 'http://localhost:7788'], ['Android device', 'adb reverse tcp:7788 tcp:7788']]
       .forEach(function (s) { steps.appendChild(h('div', 'step', [el('span', '', s[0]), el('code', '', s[1])])); });
@@ -1129,8 +1131,8 @@
     var fi = el('input'); fi.type = 'search'; fi.placeholder = 'Find'; fi.spellcheck = false;
     var fc = el('span');
     var find = h('label', 'find xpfind', [icon('search', 13), fi, fc]);
-    var bPrev = btn('btn sm icon', ['↑'], function () { go(cur - 1); }); bPrev.title = 'Previous match (Shift+Enter)';
-    var bNext = btn('btn sm icon', ['↓'], function () { go(cur + 1); }); bNext.title = 'Next match (Enter)';
+    var bPrev = btn('btn sm icon', ['↑'], function () { go(cur - 1); }); bPrev.title = 'Previous match (Shift+Enter)'; bPrev.setAttribute('aria-label', 'Previous match');
+    var bNext = btn('btn sm icon', ['↓'], function () { go(cur + 1); }); bNext.title = 'Next match (Enter)'; bNext.setAttribute('aria-label', 'Next match');
     var bOnly = btn('xponly', [el('i'), 'Only matches'], function () {
       onlyHits = !onlyHits; bOnly.setAttribute('aria-pressed', String(onlyHits)); applyOnly();
     });
@@ -1729,7 +1731,7 @@
     card.appendChild(h('div', 'dtop', [
       el('span', 'pill lg k-' + e.kind + (e.kind === 'console' && e.action === 'warn' ? ' lv-warn' : ''), evTag(e)),
       h('span', 'sbadge ' + (fail ? 'bad' : 'ok'), [el('i'), e.action || 'event']),
-      h('span', 'dacts', [btn('btn sm', [icon('copy', 13), 'Copy all'], function () { copyAll(e); }), e.data ? copyBtn(e) : null, btn('btn icon', [icon('x', 15)], function () { S.selected = null; schedule(); })])
+      h('span', 'dacts', [btn('btn sm', [icon('copy', 13), 'Copy all'], function () { copyAll(e); }), e.data ? copyBtn(e) : null, closeBtn()])
     ]));
     card.appendChild(el('div', 'dhost', k.name + (e.label && e.label !== e.name ? ' · ' + e.label : '')));
     card.appendChild(el('div', 'dpath', e.name || e.action || k.name));
@@ -1797,7 +1799,7 @@
     card.appendChild(h('div', 'dtop', [
       methodPill(c.method, 'lg'),
       h('span', 'sbadge ' + (fail ? 'bad' : 'ok'), [el('i'), statusText(c) + (reason(c) ? ' · ' + reason(c) : '')]),
-      h('span', 'dacts', [btn('btn sm', [icon('copy', 13), 'Copy all'], function () { copyAll(c); }), copyBtn(c), btn('btn icon', [icon('x', 15)], function () { S.selected = null; schedule(); })])
+      h('span', 'dacts', [btn('btn sm', [icon('copy', 13), 'Copy all'], function () { copyAll(c); }), copyBtn(c), closeBtn()])
     ]));
     if (u.host) card.appendChild(el('div', 'dhost', u.host));
     var path = h('div', 'dpath', [u.path]);

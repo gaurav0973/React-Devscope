@@ -3,7 +3,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { MANIFEST, viewerUrl } from '../../shared/constants.mjs';
 import { applyPlan, readManifest, removeAdded, restorePatches } from '../lib/manifest.mjs';
-import { registerMcp } from '../lib/mcp.mjs';
+import { setUpClaude } from '../lib/mcp.mjs';
+import { shownSkillPath } from './install-skill.mjs';
 import { color, fail, heading, okLine, say, warnLine } from '../lib/output.mjs';
 import { readPackage } from '../lib/project.mjs';
 import { serverCommandLine } from '../paths.mjs';
@@ -19,6 +20,14 @@ function printPlan(ctx, plan) {
   say(color.b('\nEdits in your code') + color.d('  (each marked "// devscope"; uninstall restores the exact original)'));
   if (plan.patches.length) plan.patches.forEach(p => okLine(`${ctx.rel(p.file)}: ${p.changed.join(', ')}`));
   else okLine('none');
+  const claude = [
+    !ctx.flags.has('--no-mcp') && 'register the devscope MCP for this project (local scope: kept in your Claude Code settings, not in the app)',
+    !ctx.flags.has('--no-skill') && `install the setup skill: ${shownSkillPath()}`,
+  ].filter(Boolean);
+  if (claude.length) {
+    say(color.b('\nClaude Code') + color.d('  (only if the Claude Code CLI is installed; --no-mcp / --no-skill to skip)'));
+    claude.forEach(okLine);
+  }
   if (plan.manual.length) {
     heading('\nGood to know');
     plan.manual.forEach(warnLine);
@@ -53,6 +62,6 @@ export default function init(ctx) {
   printPlan(ctx, plan);
   if (ctx.dry) return say(color.d('\nDry run: nothing was written. Run again without --dry-run to apply.\n'));
   applyPlan(ctx, plan);
-  registerMcp(ctx);
+  setUpClaude(ctx);
   printNextSteps(platform, plan);
 }

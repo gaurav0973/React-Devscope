@@ -12,7 +12,7 @@
 <div class="app">
   <header class="top">
     <div class="brand"><span class="logo" data-icon="hexpulse" data-size="26"></span><b>DevScope</b><span class="tag"><span>Local only</span></span></div>
-    <label class="search"><span data-icon="search" data-size="15"></span><input id="q" type="search" placeholder="Search URL, body, headers, status… (status:4xx, method:post, screen:Orders)" title="All words must match. Use &quot;quotes&quot; for a phrase.&#10;Prefixes: url: method: status: screen: header: body: req: res:&#10;Bare 2xx / 4xx / 5xx / failed work like the status chips.&#10;Enter opens the first result." autocomplete="off" spellcheck="false"><span id="qCount" class="qcount" aria-live="polite"></span><kbd>/</kbd><div id="qRecent" class="qrecent" role="listbox" aria-label="Recent searches"></div></label>
+    <label class="search"><span data-icon="search" data-size="15"></span><input id="q" type="search" aria-label="Search requests" placeholder="Search URL, body, headers, status… (status:4xx, method:post, screen:Orders)" title="All words must match. Use &quot;quotes&quot; for a phrase.&#10;Prefixes: url: method: status: screen: header: body: req: res:&#10;Bare 2xx / 4xx / 5xx / failed work like the status chips.&#10;Enter opens the first result." autocomplete="off" spellcheck="false"><span id="qCount" class="qcount" aria-live="polite"></span><kbd>/</kbd><div id="qRecent" class="qrecent" role="listbox" aria-label="Recent searches"></div></label>
     <div class="top-actions">
       <span id="conn" class="conn"><i></i><span id="connText">Connecting…</span></span>
       <div class="capwrap">
@@ -61,7 +61,7 @@
   <div id="banner" class="banner"><span class="who"><span data-icon="sparkle" data-size="14"></span>Claude</span><span id="bannerText"></span><button id="showAll" class="btn" type="button">Show all</button></div>
   <main id="main"><section id="list"></section><div id="drag" class="drag" title="Drag to resize · double-click to reset"></div><section id="detail"></section></main>
   <footer class="foot">
-    <span id="priv" class="priv"><span data-icon="lock" data-size="12"></span><span id="privText">Local only · 127.0.0.1 · in memory · masked in the app</span></span>
+    <span id="priv" class="priv"><span data-icon="lock" data-size="12"></span><span id="privText">Local only · 127.0.0.1 · in memory</span></span>
     <span id="memCount"></span>
     <span class="keys"><span><kbd>/</kbd> search</span><span><kbd>↑</kbd><kbd>↓</kbd> navigate</span><span><kbd>C</kbd> copy cURL</span><span><kbd>F</kbd> full screen</span><span><kbd>⌘K</kbd> jump to field</span><span><kbd>Esc</kbd> reset</span></span>
   </footer>

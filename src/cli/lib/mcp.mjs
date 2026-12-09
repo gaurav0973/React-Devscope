@@ -1,21 +1,42 @@
 // Claude Code integration (the devscope MCP server) and whether the viewer is running.
 import net from 'node:net';
 import { DEFAULT_PORT, HOST, MCP_NAME, viewerUrl } from '../../shared/constants.mjs';
+import { skillLine, writeSkill } from '../commands/install-skill.mjs';
 import { serverCommand, serverCommandLine } from '../paths.mjs';
 import { okLine, warnLine } from './output.mjs';
 import { run } from './process.mjs';
 
 const addByHand = () => `claude mcp add ${MCP_NAME} -- ${serverCommandLine()}`;
 
-/** Registers the MCP for this project (local scope) unless --no-mcp or already there. */
-export function registerMcp(ctx) {
-  if (ctx.flags.has('--no-mcp')) return;
+/**
+ * The Claude Code half of init, done only when the Claude Code CLI is found:
+ * registers the devscope MCP for this project (local scope, unless --no-mcp) and installs the
+ * setup skill in ~/.claude/skills (unless --no-skill). Neither writes into the app's folder.
+ */
+export function setUpClaude(ctx) {
+  const wantMcp = !ctx.flags.has('--no-mcp');
+  const wantSkill = !ctx.flags.has('--no-skill');
+  if (!wantMcp && !wantSkill) return;
   const has = run('claude', ['mcp', 'get', MCP_NAME], { cwd: ctx.appDir });
-  if (has.error) return warnLine(`Claude Code CLI not found. To let Claude drive DevScope, run in this app:\n      ${addByHand()}`);
-  if (has.status === 0) return okLine('devscope MCP already registered for this project');
-  const add = run('claude', ['mcp', 'add', MCP_NAME, '-s', 'local', '--', ...serverCommand()], { cwd: ctx.appDir });
-  if (add.status === 0) okLine('Registered the devscope MCP for this project (Claude Code, local scope)');
-  else warnLine('Could not register the MCP automatically: ' + (add.stderr || add.stdout).trim());
+  if (has.error) {
+    const todo = [wantMcp && `run in this app: ${addByHand()}`, wantSkill && 'for the skill: devscope install-skill'].filter(Boolean);
+    return warnLine(`Claude Code CLI not found, so Claude Code was not set up. Later, ${todo.join('\n      and ')}`);
+  }
+  if (wantMcp) {
+    if (has.status === 0) okLine('devscope MCP already registered for this project');
+    else {
+      const add = run('claude', ['mcp', 'add', MCP_NAME, '-s', 'local', '--', ...serverCommand()], { cwd: ctx.appDir });
+      if (add.status === 0) okLine('Registered the devscope MCP for this project (Claude Code, local scope)');
+      else warnLine('Could not register the MCP automatically: ' + (add.stderr || add.stdout).trim());
+    }
+  }
+  if (wantSkill) {
+    try {
+      okLine(skillLine(writeSkill()));
+    } catch (e) {
+      warnLine(`Could not install the Claude Code skill (${e.message}); run: devscope install-skill`);
+    }
+  }
 }
 
 /** Reports whether the MCP is registered (for doctor). */

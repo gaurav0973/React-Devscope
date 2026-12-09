@@ -7,5 +7,5 @@ export default function uninstall(ctx) {
   const m = readManifest(ctx) || fail(`No ${MANIFEST} here, nothing to uninstall (a hand-wired setup must be removed by hand).`);
   const changedSince = restorePatches(ctx, m);
   removeAdded(ctx, m);
-  say(color.g(`\nDevScope removed${changedSince ? ' (review the files marked !)' : ''}.`) + color.d(`  The MCP registration stays; remove it with: claude mcp remove ${MCP_NAME} -s local\n`));
+  say(color.g(`\nDevScope removed${changedSince ? ' (review the files marked !)' : ''}.`) + color.d(`  The MCP registration stays (claude mcp remove ${MCP_NAME} -s local), and so does the skill (delete ~/.claude/skills/devscope-setup).\n`));
 }

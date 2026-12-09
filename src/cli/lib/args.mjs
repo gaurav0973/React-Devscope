@@ -20,6 +20,7 @@ const OPTIONS = {
   'dry-run': { type: 'boolean' },
   force: { type: 'boolean' },
   'no-mcp': { type: 'boolean' },
+  'no-skill': { type: 'boolean' },
   bundle: { type: 'boolean' },
   help: { type: 'boolean', short: 'h' },
 };

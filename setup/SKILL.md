@@ -7,7 +7,9 @@ description: Set up DevScope (react-devscope) in a React, Next.js or React Nativ
 
 1. Show the plan first, and tell the user what it will add and edit:
    `npx react-devscope init --dry-run`
-2. If they agree, apply it: `npx react-devscope init`
+2. If they agree, apply it: `npx react-devscope init`. This also registers the devscope MCP for
+   the project and installs this skill (pass `--no-mcp` / `--no-skill` if the user doesn't want
+   that).
    - If the entry file was not found, ask which file the app starts from and pass `--entry=<file>`.
    - Relay every line under "Good to know" (Next.js: server-side calls are not captured).
 3. Check it: `npx react-devscope doctor`. Offer `--bundle` to prove production builds are clean

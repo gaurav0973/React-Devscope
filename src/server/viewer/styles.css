@@ -97,7 +97,7 @@ button.stat.bad:hover{text-decoration:underline;text-underline-offset:3px}
 .banner.mine .who{display:none}
 .banner .qterm{font:600 12px var(--mono);color:var(--text)}
 .search{position:relative}
-.qrecent{position:absolute;left:0;right:0;top:calc(100% + 6px);z-index:30;display:none;flex-direction:column;padding:6px;border:1px solid var(--border-strong);border-radius:12px;background:var(--surface);box-shadow:0 12px 32px rgba(0,0,0,.35)}
+.qrecent{position:absolute;left:0;right:0;top:calc(100% + 6px);z-index:30;display:none;flex-direction:column;padding:6px;border:1px solid var(--border-strong);border-radius:12px;background:var(--surface)}
 .qrecent.on{display:flex}
 .qrecent .qrh{display:flex;justify-content:space-between;align-items:center;padding:4px 8px 6px;font-size:11px;color:var(--faint)}
 .qrecent .qrh button{border:0;background:none;color:var(--muted);font:inherit;cursor:pointer;padding:0}
@@ -157,7 +157,7 @@ main{flex:1;display:flex;min-height:0}
 .cap[aria-pressed="true"] i{background:var(--primary);border-color:var(--primary)}
 .cap[aria-pressed="true"] i::after{transform:translateX(12px);background:var(--primary-fg)}
 .cap:focus-visible{outline:2px solid var(--ring);outline-offset:2px}
-.k-push{--mc:var(--special)}.k-socket,.k-sse,.k-firestore{--mc:var(--accent)}.k-link,.k-webview{--mc:var(--text-2)}.k-analytics{--mc:var(--numc)}.k-payment{--mc:var(--ok)}.k-console{--mc:var(--muted)}
+.k-socket,.k-sse,.k-firestore{--mc:var(--accent)}.k-push,.k-link,.k-webview,.k-analytics{--mc:var(--text-2)}.k-payment{--mc:var(--ok)}.k-console{--mc:var(--muted)}
 .lv-warn{--mc:var(--warn)}.row.ev.lv-warn .act{color:var(--warn)}
 .row.ev.k-console .url .path{font-family:var(--mono);font-weight:500}
 .evic{display:flex;align-items:center;color:var(--mc)}
@@ -226,7 +226,7 @@ main{flex:1;display:flex;min-height:0}
 .metric:hover{border-color:var(--border-strong)}
 .metric .l{display:flex;align-items:center;gap:5px;font-size:10.5px;font-weight:600;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
 .metric .v{font:600 14.5px var(--display);letter-spacing:-.02em;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
-.errbox{display:flex;gap:10px;align-items:flex-start;margin-top:14px;padding:10px 12px;border-radius:var(--r);border:1px solid color-mix(in srgb,var(--bad) 40%,transparent);color:var(--bad);font-size:12.5px;font-weight:600}
+.errbox{display:flex;gap:10px;align-items:flex-start;margin-top:14px;padding:10px 12px;border-radius:var(--r);border:1px solid var(--border);color:var(--bad);font-size:12.5px;font-weight:600}
 .tabs{display:flex;gap:4px;margin:16px 0 14px;border-bottom:1px solid var(--hair)}
 .tab{display:inline-flex;align-items:center;gap:6px;border:0;background:none;padding:9px 12px;margin-bottom:-1px;border-bottom:2px solid transparent;color:var(--muted);font-weight:600;font-size:13px;cursor:pointer;transition:color .2s}
 .tab:hover{color:var(--text)}.tab.on{color:var(--text);border-bottom-color:var(--accent)}
@@ -298,7 +298,7 @@ details:not([open])>.jclose{display:none}
 .overlay{position:fixed;inset:0;z-index:60;display:grid;place-items:center;padding:16px;background:var(--backdrop);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px);animation:fin .2s ease-out}
 @keyframes fin{from{opacity:0}to{opacity:1}}
 .dialog{width:100%;max-width:420px;padding:22px;border-radius:18px;border:1px solid var(--border-strong);background:var(--surface)}
-.dialog .dic{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;color:var(--bad);background:color-mix(in srgb,var(--bad) 12%,transparent);margin-bottom:12px}
+.dialog .dic{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;color:var(--bad);border:1px solid color-mix(in srgb,var(--bad) 35%,transparent);margin-bottom:12px}
 .dialog h2{margin:0 0 6px;font-size:18px;font-weight:600;letter-spacing:-.02em}
 .dialog ul{margin:8px 0 0;padding-left:18px;color:var(--text-2);font-size:13px;line-height:1.6}
 .dialog .acts{display:flex;justify-content:flex-end;gap:8px;margin-top:20px}
