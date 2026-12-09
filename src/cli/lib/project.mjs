@@ -18,6 +18,39 @@ export function readPackage(ctx) {
   return { pkg, deps: { ...(pkg.dependencies || {}), ...(pkg.devDependencies || {}) } };
 }
 
+const DIRECT = ['dependencies', 'devDependencies', 'optionalDependencies', 'peerDependencies'];
+
+/**
+ * Overrides npm refuses (EOVERRIDE): an override for a direct dependency must be the dependency's
+ * own spec, or a "$name" reference. npm stops every command in the folder on one, npx included, so
+ * "npx react-devscope" never starts there; init and doctor name the exact fix.
+ * @returns {{ name: string, field: string, spec: string, override: string }[]}
+ */
+export function overrideConflicts(pkg) {
+  const overrides = pkg.overrides;
+  if (!overrides || typeof overrides !== 'object') return [];
+  const out = [];
+  for (const field of DIRECT) {
+    const deps = pkg[field];
+    if (!deps || typeof deps !== 'object') continue;
+    for (const [name, spec] of Object.entries(deps)) {
+      if (!Object.hasOwn(overrides, name) || out.some(c => c.name === name)) continue;
+      let value = overrides[name];
+      if (value && typeof value === 'object') value = value['.']; // { ".": "1.2.3", "child": … }
+      if (value === '') value = '*';
+      if (typeof value !== 'string' || typeof spec !== 'string') continue;
+      if (!value.startsWith('$') && value !== spec) out.push({ name, field, spec, override: value });
+    }
+  }
+  return out;
+}
+
+/** One line per conflict: what is wrong and the edit that fixes it. */
+export const overrideConflictLines = pkg =>
+  overrideConflicts(pkg).map(
+    c => `package.json: overrides.${c.name} is "${c.override}" but ${c.field}.${c.name} is "${c.spec}", so npm stops every command in this folder (EOVERRIDE), npx included. Fix: set overrides.${c.name} to "$${c.name}".`,
+  );
+
 export const isFile = p => fs.existsSync(p) && fs.statSync(p).isFile();
 export const readText = p => fs.readFileSync(p, 'utf8');
 

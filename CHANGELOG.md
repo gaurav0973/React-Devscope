@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- `init` and `doctor` find overrides npm rejects with `EOVERRIDE` (an override for a direct
+  dependency that is neither the same spec nor `"$name"`) and print the exact edit, e.g. set
+  `overrides.zod` to `"$zod"`. `doctor` counts it as a problem; neither changes package.json.
+- README and skill: `npx --prefix .. react-devscope init` works from inside an app whose
+  package.json npm rejects.
+
 ## 0.3.1
 
 - Fixed: in an app whose package.json npm rejects (e.g. `EOVERRIDE`, an override that conflicts

@@ -6,11 +6,11 @@ import { applyPlan, readManifest, removeAdded, restorePatches } from '../lib/man
 import { setUpClaude } from '../lib/mcp.mjs';
 import { shownSkillPath } from './install-skill.mjs';
 import { color, fail, heading, okLine, say, warnLine } from '../lib/output.mjs';
-import { readPackage } from '../lib/project.mjs';
+import { overrideConflictLines, readPackage } from '../lib/project.mjs';
 import { serverCommandLine } from '../paths.mjs';
 import { detectPlatform } from '../platforms/index.mjs';
 
-function printPlan(ctx, plan) {
+function printPlan(ctx, plan, pkg) {
   heading(`\nDevScope setup${ctx.dry ? ' (dry run: nothing is written)' : ''}`);
   say(color.d(`  app ${ctx.appDir}\n  ${plan.label}\n`));
   heading('Captured (dev builds only)');
@@ -31,6 +31,11 @@ function printPlan(ctx, plan) {
   if (plan.manual.length) {
     heading('\nGood to know');
     plan.manual.forEach(warnLine);
+  }
+  const conflicts = overrideConflictLines(pkg);
+  if (conflicts.length) {
+    heading('\nFix in your package.json  ' + color.d('(not changed by DevScope: it is your file)'));
+    conflicts.forEach(warnLine);
   }
 }
 
@@ -59,7 +64,7 @@ export default function init(ctx) {
   }
   const platform = detectPlatform(deps, ctx);
   const plan = platform.plan(ctx, pkg, deps);
-  printPlan(ctx, plan);
+  printPlan(ctx, plan, pkg);
   if (ctx.dry) return say(color.d('\nDry run: nothing was written. Run again without --dry-run to apply.\n'));
   applyPlan(ctx, plan);
   setUpClaude(ctx);

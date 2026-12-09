@@ -66,8 +66,11 @@ for zod@^4.6.7 conflicts with direct dependency`: the same package has one versi
 `dependencies` and another in `overrides`.
 
 - **Fix it:** make the override follow the dependency, e.g. `"overrides": { "zod": "$zod" }`.
-- **Or work around it:** run DevScope from outside the folder and pass the app's path:
-  `cd .. && npx react-devscope init ./your-app`.
+  `init` and `doctor` find these overrides and print the exact edit.
+- **Or work around it, from inside the app:** `npx --prefix .. react-devscope init`. `--prefix ..`
+  makes npx read the parent folder's package.json instead of yours (it writes nothing there);
+  DevScope still sets up the current folder. The same works for `doctor`, `update` and
+  `uninstall`. Or pass the app's path from outside: `cd .. && npx react-devscope init ./your-app`.
 
 The MCP server `init` registers already runs npx outside your app (`--prefix` the temp folder),
 so it starts even while the error is there.

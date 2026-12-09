@@ -6,7 +6,7 @@ import { firstCodeLine } from '../lib/js-source.mjs';
 import { manifestEntry, readManifest } from '../lib/manifest.mjs';
 import { reportMcp, reportViewer } from '../lib/mcp.mjs';
 import { color, createReport, say } from '../lib/output.mjs';
-import { readPackage, readText } from '../lib/project.mjs';
+import { overrideConflictLines, readPackage, readText } from '../lib/project.mjs';
 import { detectPlatform } from '../platforms/index.mjs';
 
 /** Checks every platform shares: files present, client current, entry imports DevScope first. */
@@ -34,6 +34,7 @@ export default async function doctor(ctx) {
   const m = readManifest(ctx);
   say(color.b('\nDevScope doctor') + color.d(`  ${ctx.appDir}  ·  ${platform.name}\n`));
   const report = createReport();
+  overrideConflictLines(pkg).forEach(l => report.bad(l));
 
   if (m && (m.platform || 'native') !== platform.id) report.bad(`${MANIFEST} was made for another kind of app. Run "devscope uninstall", then "devscope init"`);
   else if (m) checkSetup(ctx, platform, m, report);

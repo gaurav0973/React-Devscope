@@ -5,6 +5,7 @@ import path from 'node:path';
 import { test } from 'node:test';
 import { prependLine } from '../../src/cli/lib/js-source.mjs';
 import { restorePatches } from '../../src/cli/lib/manifest.mjs';
+import { overrideConflicts } from '../../src/cli/lib/project.mjs';
 import { planFileEdits } from '../../src/cli/platforms/native/code-patches.mjs';
 import { cli, exists, listFiles, makeApp, read, remove } from '../helpers.mjs';
 
@@ -175,4 +176,29 @@ test('an edited file git rewrote with CRLF is restored exactly, keeping CRLF', (
     ok(un);
     assert.doesNotMatch(un.out, /changed since setup/);
     assert.equal(read(dir, 'src/main.js'), MAIN.replace(/\n/g, '\r\n'));
+  }));
+
+test('overrides npm rejects (EOVERRIDE) are found, with the edit that fixes them', () => {
+  const pkg = {
+    dependencies: { zod: '^4.6.7', a: '1.0.0', b: '^2.0.0', c: '^3.0.0' },
+    devDependencies: { d: '^1.0.0' },
+    overrides: { zod: '^4.6.6', a: '1.0.0', b: '$b', c: { '.': '^3.1.0', x: '1.0.0' }, d: '', e: '9.0.0' },
+  };
+  assert.deepEqual(
+    overrideConflicts(pkg).map(c => [c.name, c.field, c.spec, c.override]),
+    [['zod', 'dependencies', '^4.6.7', '^4.6.6'], ['c', 'dependencies', '^3.0.0', '^3.1.0'], ['d', 'devDependencies', '^1.0.0', '*']],
+  );
+  assert.deepEqual(overrideConflicts({ dependencies: { zod: '^4.6.7' } }), []);
+});
+
+test('init and doctor print the override fix; init leaves package.json alone', () =>
+  withApp({ 'package.json': { dependencies: { ...REACT, vite: '^6.0.0', zod: '^4.6.7' }, overrides: { zod: '^4.6.6' } }, 'src/main.js': MAIN }, dir => {
+    const before = read(dir, 'package.json');
+    const init = cli(dir, 'init');
+    ok(init);
+    assert.match(init.out, /overrides\.zod is "\^4\.6\.6" but dependencies\.zod is "\^4\.6\.7".*EOVERRIDE.*set overrides\.zod to "\$zod"/);
+    assert.equal(read(dir, 'package.json'), before);
+    const doctor = cli(dir, 'doctor');
+    assert.equal(doctor.code, 1, doctor.out);
+    assert.match(doctor.out, /✗ package\.json: overrides\.zod/);
   }));
