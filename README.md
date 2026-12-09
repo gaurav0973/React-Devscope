@@ -8,6 +8,11 @@ route changes, WebSockets, server-sent events, console output and JS errors, liv
 Copy any call as cURL. Claude Code can point the viewer at things through an MCP server; the MCP
 tools never return your app's data.
 
+[![DevScope with a React Native app, a React (Vite) app and a Next.js app: each failing call found in the real viewer](docs/devscope-intro.gif)](docs/devscope-intro.mp4)
+
+<sub>15 seconds, one viewer for React Native, React and Next.js. The viewer in it is the real one,
+captured from <code>devscope serve</code>. [Watch with sound (MP4)](docs/devscope-intro.mp4).</sub>
+
 - **Works with:** React Native (incl. Expo) and React web (Vite, Create React App, webpack,
   Next.js).
 - **Dev builds only:** the code DevScope adds sits behind your bundler's dev check, so production
