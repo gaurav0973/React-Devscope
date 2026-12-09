@@ -33,7 +33,7 @@ function sandbox() {
   const home = fs.mkdtempSync(path.join(os.tmpdir(), 'devscope-home-'));
   fs.writeFileSync(path.join(bin, 'fake-claude.mjs'), FAKE);
   if (process.platform === 'win32') fs.writeFileSync(path.join(bin, 'claude.cmd'), `@"${process.execPath}" "%~dp0fake-claude.mjs" %*\r\n`);
-  else fs.writeFileSync(path.join(bin, 'claude'), `#!/bin/sh\nexec "${process.execPath}" "$(dirname "$0")/fake-claude.mjs" "$@"\n`, { mode: 0o755 });
+  else fs.writeFileSync(path.join(bin, 'claude'), `#!/bin/sh\nexec "${process.execPath}" "\${0%/*}/fake-claude.mjs" "$@"\n` /* ${0%/*}, not dirname: PATH holds only this folder */, { mode: 0o755 });
   const run = (dir, ...args) => {
     const r = spawnSync(process.execPath, [BIN, ...args, dir], {
       encoding: 'utf8',

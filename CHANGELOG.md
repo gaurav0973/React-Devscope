@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.3.1
+
+- Fixed: in an app whose package.json npm rejects (e.g. `EOVERRIDE`, an override that conflicts
+  with a dependency), the MCP server registered by `init` could not start, because npx read the
+  app's package.json first. It is now registered as `npx --prefix <temp folder> …`, which runs
+  outside the app.
+- README and skill: what to do when npx fails in the app (fix the override with `"$name"`, or
+  run `npx react-devscope init <app>` from the parent folder).
+- CI (GitHub Actions): every test on Windows, macOS and Linux, with Node 22.13 and the current
+  LTS; checks that the packed files use LF only and that the CLI runs from the packed tarball.
+  `.gitattributes` keeps every file LF, so a Windows checkout cannot ship a CRLF shebang.
+- Fixed: a test's stand-in `claude` script needed `dirname`, which is not found on macOS / Linux
+  when the test empties PATH.
+
 ## 0.3.0
 
 - **One-command install:** `init` now also sets up Claude Code when its CLI is installed: it

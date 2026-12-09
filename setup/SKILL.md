@@ -11,6 +11,10 @@ description: Set up DevScope (react-devscope) in a React, Next.js or React Nativ
    the project and installs this skill (pass `--no-mcp` / `--no-skill` if the user doesn't want
    that).
    - If the entry file was not found, ask which file the app starts from and pass `--entry=<file>`.
+   - If npx fails with an npm error about the app's package.json (such as `EOVERRIDE`), run the
+     same commands from the parent folder with the app's path: `npx react-devscope init <app>`.
+     Tell the user what is wrong in their package.json (for EOVERRIDE: set the override to
+     `"$<name>"`), but change it only if they ask.
    - Relay every line under "Good to know" (Next.js: server-side calls are not captured).
 3. Check it: `npx react-devscope doctor`. Offer `--bundle` to prove production builds are clean
    (for Next.js, `next dev` must be stopped first).

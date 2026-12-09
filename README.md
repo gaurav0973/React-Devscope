@@ -53,6 +53,20 @@ Code is open in the project (it starts the MCP server), or with `npx react-devsc
 Check the setup any time with `npx react-devscope doctor --bundle`. To remove DevScope, run
 `npx react-devscope uninstall`: it restores every edited file byte for byte.
 
+### If `npx` fails in your app (`EOVERRIDE` and other npm errors)
+
+npx reads your app's `package.json` before it runs anything, so an error in that file stops
+every npx command in the folder, react-devscope included. A common one is `EOVERRIDE: Override
+for zod@^4.6.7 conflicts with direct dependency`: the same package has one version in
+`dependencies` and another in `overrides`.
+
+- **Fix it:** make the override follow the dependency, e.g. `"overrides": { "zod": "$zod" }`.
+- **Or work around it:** run DevScope from outside the folder and pass the app's path:
+  `cd .. && npx react-devscope init ./your-app`.
+
+The MCP server `init` registers already runs npx outside your app (`--prefix` the temp folder),
+so it starts even while the error is there.
+
 ## What `init` changes
 
 The kind of app comes from `package.json`: `react-native` means React Native; otherwise `react`
