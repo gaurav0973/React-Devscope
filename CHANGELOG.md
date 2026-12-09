@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.3.3
 
 - `init` checks whether the viewer is running. If it is not, it says why (a Claude Code session
   opened before init does not start the new MCP) and how to start it: `/mcp` and reconnect

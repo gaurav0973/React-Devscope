@@ -1,6 +1,6 @@
 {
   "name": "react-devscope",
-  "version": "0.3.2",
+  "version": "0.3.3",
   "description": "See every API call, screen, socket and log your React, Next.js or React Native app makes, live in a local viewer. Dev builds only; Claude can drive the viewer without ever seeing the data.",
   "author": "gaurav0973",
   "repository": {
