@@ -1,5 +1,6 @@
 // Command line -> { command, ctx }. ctx is passed to every command and platform, instead of
 // module-level globals, so each part can be used (and tested) on its own.
+import fs from 'node:fs';
 import path from 'node:path';
 import { parseArgs as parse } from 'node:util';
 import { fail } from './output.mjs';
@@ -13,6 +14,20 @@ import { fail } from './output.mjs';
  * @property {string} entry    --entry=<file> (or --entry <file>), or ''
  * @property {(p: string) => string} rel  path relative to the app, for messages
  */
+
+/**
+ * The app folder as spelled on disk. Entry files are resolved the same way (to match their exact
+ * case), so the folder must be too: otherwise /var vs /private/var (macOS symlink) or RUNNER~1 vs
+ * runneradmin (a Windows short name) made them differ, and the boot import became
+ * '../../../../private/var/…/devscope/boot'. A folder that does not exist stays as given.
+ */
+function realDir(p) {
+  try {
+    return fs.realpathSync.native(p);
+  } catch {
+    return p;
+  }
+}
 
 // Strict: an unknown flag (a typo such as --dryrun) stops instead of being ignored.
 const OPTIONS = {
@@ -37,7 +52,7 @@ export function parseArgs(argv) {
   if (extra.length) fail(`Unexpected argument: ${extra[0]}. Give at most one app folder.`);
   if (values.entry === '') fail('--entry needs a file, e.g. --entry=src/main.tsx');
   const flags = new Set(Object.keys(values).filter(k => values[k] === true).map(k => '--' + k));
-  const appDir = path.resolve(app || process.cwd());
+  const appDir = realDir(path.resolve(app || process.cwd()));
   return {
     command: values.help ? 'help' : command,
     ctx: {

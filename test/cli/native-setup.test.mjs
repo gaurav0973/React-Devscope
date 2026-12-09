@@ -135,3 +135,23 @@ test('the React Native template (index.js + App.tsx + tsconfig) gets the TypeScr
       assert.match(read(dir, 'index.js'), /^\/\*\*\n \* @format\n \*\/\n\nimport '\.\/devscope\/boot'; \/\/ devscope/);
     },
   ));
+
+// The app opened through a link (macOS: /var -> /private/var; a symlinked projects folder;
+// Windows: a junction, like a RUNNER~1 short name): the entry is resolved on disk, so the app
+// folder must be too, or the boot import climbs out and back in ('../../private/var/…/boot').
+test('an app opened through a symlink still gets ./devscope/boot and a short entry', () => {
+  const dir = makeApp({ 'package.json': { dependencies: RN }, 'index.js': "import { AppRegistry } from 'react-native';\n" });
+  const link = dir + '-link';
+  try {
+    fs.symlinkSync(dir, link, process.platform === 'win32' ? 'junction' : 'dir');
+    const init = cli(link, 'init');
+    assert.equal(init.code, 0, init.out);
+    assert.match(init.out, /entry index\.js · /);
+    assert.match(read(dir, 'index.js'), /^import '\.\/devscope\/boot'; \/\/ devscope/);
+    assert.equal(cli(link, 'uninstall').code, 0);
+    assert.equal(read(dir, 'index.js'), "import { AppRegistry } from 'react-native';\n");
+  } finally {
+    fs.rmSync(link, { force: true, recursive: false });
+    remove(dir);
+  }
+});

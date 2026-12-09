@@ -15,6 +15,11 @@
   checked before parsing. It used to depend on how deep the Node version's JSON.parse could go,
   so the same event was refused on one machine and accepted on another (found by CI on macOS,
   Windows and newer Node).
+- Fixed (React Native, macOS and Windows): an app opened through a symlink or a Windows short
+  name (macOS temp folders under `/var`, `RUNNER~1`) got a boot import that climbed out and back
+  in (`'../../../../private/var/…/devscope/boot'`), because the entry file was resolved on disk
+  and the app folder was not. The app folder is now resolved the same way. Found by CI.
+- CI: failing tests show up as annotations on the run (file, line, OS, Node, error).
 - Fixed: a test's stand-in `claude` script needed `dirname`, which is not found on macOS / Linux
   when the test empties PATH.
 
