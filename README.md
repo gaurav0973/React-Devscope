@@ -1,5 +1,8 @@
 # react-devscope
 
+[![CI](https://github.com/gaurav0973/React-Devscope/actions/workflows/ci.yml/badge.svg)](https://github.com/gaurav0973/React-Devscope/actions/workflows/ci.yml)
+[![npm](https://img.shields.io/npm/v/react-devscope)](https://www.npmjs.com/package/react-devscope)
+
 A local viewer for what your React or React Native app does in development: API calls, screen /
 route changes, WebSockets, server-sent events, console output and JS errors, live and in order.
 Copy any call as cURL. Claude Code can point the viewer at things through an MCP server; the MCP
@@ -11,6 +14,8 @@ tools never return your app's data.
   builds drop it. `devscope doctor --bundle` makes a real production build and checks.
 - **Local only:** the viewer listens on `127.0.0.1`, keeps events in memory, and makes no outbound
   network calls.
+- **Runs on:** Windows, macOS and Linux. CI runs every test on all three, with Node 22.13 and
+  the current LTS.
 - **Needs:** Node.js 22.13+.
 
 ## Install
