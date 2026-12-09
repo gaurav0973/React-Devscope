@@ -2,6 +2,15 @@
   "name": "react-devscope",
   "version": "0.2.0",
   "description": "See every API call, screen, socket and log your React, Next.js or React Native app makes, live in a local viewer. Dev builds only; Claude can drive the viewer without ever seeing the data.",
+  "author": "gaurav0973",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/gaurav0973/devscope.git"
+  },
+  "homepage": "https://github.com/gaurav0973/devscope#readme",
+  "bugs": {
+    "url": "https://github.com/gaurav0973/devscope/issues"
+  },
   "type": "module",
   "bin": {
     "devscope": "bin/devscope.mjs"
