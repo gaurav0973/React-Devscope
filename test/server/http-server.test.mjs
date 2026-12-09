@@ -4,7 +4,8 @@ import net from 'node:net';
 import { after, before, test } from 'node:test';
 import { DEFAULT_PORT } from '../../src/shared/constants.mjs';
 import { createEventStore } from '../../src/server/event-store.mjs';
-import { createHttpServer } from '../../src/server/http-server.mjs';
+import { MAX_JSON_DEPTH } from '../../src/server/config.mjs';
+import { createHttpServer, parseJsonBounded } from '../../src/server/http-server.mjs';
 import { normalize } from '../../src/server/normalize.mjs';
 
 let server, port;
@@ -50,6 +51,17 @@ test('JSON nested too deep is a 400, not a 500', async () => {
     body: `{"type":"api","url":"/x","resBody":${deep}}`,
   });
   assert.equal(res.status, 400);
+});
+
+// The limit is DevScope's own, so it is the same on every Node version and OS (JSON.parse's own
+// limit is not: it once made the test above pass on some machines and fail on others).
+test('JSON depth limit: exactly the limit parses, one more throws, brackets in strings do not count', () => {
+  const nest = n => '['.repeat(n) + ']'.repeat(n);
+  assert.doesNotThrow(() => parseJsonBounded(nest(MAX_JSON_DEPTH)));
+  assert.throws(() => parseJsonBounded(nest(MAX_JSON_DEPTH + 1)), SyntaxError);
+  assert.throws(() => parseJsonBounded(`{"a":${nest(MAX_JSON_DEPTH)}}`), SyntaxError);
+  const tricky = JSON.stringify({ s: '['.repeat(5000) + '\\"{'.repeat(5000) });
+  assert.deepEqual(parseJsonBounded(tricky), JSON.parse(tricky));
 });
 
 test('another page may not open the viewer stream', async () => {

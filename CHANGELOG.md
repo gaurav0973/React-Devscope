@@ -11,6 +11,10 @@
 - CI (GitHub Actions): every test on Windows, macOS and Linux, with Node 22.13 and the current
   LTS; checks that the packed files use LF only and that the CLI runs from the packed tarball.
   `.gitattributes` keeps every file LF, so a Windows checkout cannot ship a CRLF shebang.
+- Fixed: JSON nested too deep is now refused by DevScope's own limit (1000 levels, a 400),
+  checked before parsing. It used to depend on how deep the Node version's JSON.parse could go,
+  so the same event was refused on one machine and accepted on another (found by CI on macOS,
+  Windows and newer Node).
 - Fixed: a test's stand-in `claude` script needed `dirname`, which is not found on macOS / Linux
   when the test empties PATH.
 

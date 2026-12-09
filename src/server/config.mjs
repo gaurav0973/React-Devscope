@@ -24,6 +24,13 @@ export const MAX_EVENTS = 2000;
 /** Largest single POST /ingest. Bodies arrive whole (up to 10 MB each, request + response). */
 export const MAX_INGEST_BYTES = 25 * 1024 * 1024;
 
+/**
+ * Deepest JSON nesting an event may have; deeper is a 400. Checked before parsing, so the answer
+ * does not depend on how deep this Node version's JSON.parse happens to manage (that varies by
+ * version and OS), and the viewer never gets a tree too deep to draw. Real bodies are far less.
+ */
+export const MAX_JSON_DEPTH = 1000;
+
 /** Memory budget for all bodies together: the oldest events go first beyond this. */
 export const MAX_BUFFER_BYTES = 300 * 1024 * 1024;
 

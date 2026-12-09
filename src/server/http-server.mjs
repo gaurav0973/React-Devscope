@@ -8,7 +8,7 @@
 // and, only with DEVSCOPE_LAN_TOKEN, a second port on the network that takes POST /ingest only
 import crypto from 'node:crypto';
 import http from 'node:http';
-import { BROWSER_HOSTS, MAX_INGEST_BYTES, VIEWER_ORIGINS } from './config.mjs';
+import { BROWSER_HOSTS, MAX_INGEST_BYTES, MAX_JSON_DEPTH, VIEWER_ORIGINS } from './config.mjs';
 import { corsHeaders, isAllowedOrigin, preflightHeaders } from './cors.mjs';
 import { EV_CATEGORY } from './event-store.mjs';
 import { log } from './log.mjs';
@@ -19,6 +19,23 @@ import { VIEWER_HEADERS, VIEWER_HTML } from './viewer/page.mjs';
 const isJson = req => /^application\/json\b/i.test(req.headers['content-type'] || '');
 
 const tooLarge = () => Object.assign(new Error('too large'), { code: 413 });
+
+/** JSON.parse, but nesting deeper than max throws first (one pass; brackets in strings skipped). */
+export function parseJsonBounded(text, max = MAX_JSON_DEPTH) {
+  let depth = 0;
+  let inStr = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text.charCodeAt(i);
+    if (inStr) {
+      if (c === 92) i++; // backslash: skip the escaped character
+      else if (c === 34) inStr = false; // "
+    } else if (c === 34) inStr = true;
+    else if (c === 91 || c === 123) { // [ {
+      if (++depth > max) throw new SyntaxError(`JSON nested deeper than ${max}`);
+    } else if (c === 93 || c === 125) depth--; // ] }
+  }
+  return JSON.parse(text);
+}
 
 // Over the limit: stop keeping the body but let it drain, so the 413 answer reaches the sender.
 function readBody(req, limit) {
@@ -53,7 +70,7 @@ async function receiveEvent(store, req, res, cors) {
   let ev;
   try {
     // normalize can throw too (a body nested too deep to re-serialize): still a bad request
-    ev = normalize(JSON.parse(await readBody(req, MAX_INGEST_BYTES)));
+    ev = normalize(parseJsonBounded(await readBody(req, MAX_INGEST_BYTES)));
   } catch (e) {
     if (e.code === 413) return send(res, 413, 'too large', cors);
     return send(res, 400, 'bad request', cors);
