@@ -59,6 +59,11 @@ Either way, `init` does both halves of the setup:
 
 Then start your app in dev mode and open **http://localhost:7788**. The viewer runs when Claude
 Code is open in the project (it starts the MCP server), or with `npx react-devscope serve`.
+`init` checks whether it is running and tells you if it is not.
+
+- **Ran `init` from inside Claude Code?** That session opened before the MCP was registered, so
+  it does not start the viewer. Run `/mcp` and reconnect devscope, or restart Claude Code.
+- **Dev server already running?** Stop it and start it again, so it loads DevScope.
 
 Check the setup any time with `npx react-devscope doctor --bundle`. To remove DevScope, run
 `npx react-devscope uninstall`: it restores every edited file byte for byte.

@@ -67,6 +67,9 @@ test('Next.js 15.3+: creates instrumentation-client, nothing edited', () =>
     },
     (dir, out) => {
       assert.match(out, /React web \(Next\.js\)/);
+      // either is right: a viewer may already be running on this machine
+      assert.match(out, /viewer is already running|Start the DevScope viewer: in Claude Code run \/mcp/);
+      assert.match(out, /if it is already running, stop it and start it again/);
       assert.match(read(dir, 'src/instrumentation-client.ts'), /import '\.\/devscope\/boot'; \/\/ devscope/);
       assert.ok(exists(dir, 'src/devscope/boot.ts'), 'DevScope folder is not inside app/');
       assert.doesNotMatch(read(dir, 'src/app/layout.tsx'), /devscope/i);

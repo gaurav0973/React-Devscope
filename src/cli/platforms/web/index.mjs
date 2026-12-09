@@ -113,7 +113,10 @@ export default definePlatform({
     bundleCheck(ctx, detectFlavor(deps, ctx), pkg, report);
   },
 
-  nextSteps: meta => [
-    `Start the app in dev mode (${color.b((flavorById(meta.flavor) || {}).devCommand || 'npm run dev')}) and open it in a browser on this computer`,
-  ],
+  // A dev server started before init may not load a newly created entry file (Next.js
+  // instrumentation-client is read at startup), so the page would send nothing.
+  nextSteps: meta => {
+    const dev = (flavorById(meta.flavor) || {}).devCommand || 'npm run dev';
+    return [`Start the app in dev mode (${color.b(dev)}; if it is already running, stop it and start it again) and open it in a browser on this computer`];
+  },
 });

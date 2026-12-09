@@ -3,11 +3,10 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { MANIFEST, viewerUrl } from '../../shared/constants.mjs';
 import { applyPlan, readManifest, removeAdded, restorePatches } from '../lib/manifest.mjs';
-import { setUpClaude } from '../lib/mcp.mjs';
+import { setUpClaude, startViewerHint, viewerRunning } from '../lib/mcp.mjs';
 import { shownSkillPath } from './install-skill.mjs';
 import { color, fail, heading, okLine, say, warnLine } from '../lib/output.mjs';
 import { overrideConflictLines, readPackage } from '../lib/project.mjs';
-import { serverCommandLine } from '../paths.mjs';
 import { detectPlatform } from '../platforms/index.mjs';
 
 function printPlan(ctx, plan, pkg) {
@@ -39,9 +38,11 @@ function printPlan(ctx, plan, pkg) {
   }
 }
 
-function printNextSteps(platform, plan) {
+function printNextSteps(platform, plan, running) {
+  // Checked, not assumed: the usual setup runs init from inside a Claude Code session, which
+  // does not start an MCP registered after it opened, so "open Claude Code" alone misleads.
   const steps = [
-    `Start DevScope: open Claude Code here (it starts the devscope MCP), or run ${color.b(serverCommandLine())}`,
+    running ? 'The DevScope viewer is already running' : `Start the DevScope viewer: ${startViewerHint()}`,
     ...platform.nextSteps(plan.meta),
     `Open ${color.b(viewerUrl())}`,
   ];
@@ -50,7 +51,7 @@ function printNextSteps(platform, plan) {
   say(`  Check any time: ${color.b('devscope doctor --bundle')}\n`);
 }
 
-export default function init(ctx) {
+export default async function init(ctx) {
   const { pkg, deps } = readPackage(ctx);
   if (fs.existsSync(path.join(ctx.appDir, MANIFEST))) {
     if (!ctx.force) fail(`DevScope is already set up here (${MANIFEST}). Use "update" to refresh it, or "uninstall" first.`);
@@ -68,5 +69,5 @@ export default function init(ctx) {
   if (ctx.dry) return say(color.d('\nDry run: nothing was written. Run again without --dry-run to apply.\n'));
   applyPlan(ctx, plan);
   setUpClaude(ctx);
-  printNextSteps(platform, plan);
+  printNextSteps(platform, plan, await viewerRunning());
 }

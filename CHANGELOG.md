@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+- `init` checks whether the viewer is running. If it is not, it says why (a Claude Code session
+  opened before init does not start the new MCP) and how to start it: `/mcp` and reconnect
+  devscope, restart Claude Code, or the `serve` command. `doctor` gives the same hint.
+- React web: the next steps say to restart a dev server that was already running, so it loads
+  DevScope (Next.js reads `instrumentation-client` at startup).
+- Skill and README: the same two steps, told before sending the user to the viewer.
+
 ## 0.3.2
 
 - `init` and `doctor` find overrides npm rejects with `EOVERRIDE` (an override for a direct

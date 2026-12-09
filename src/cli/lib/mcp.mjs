@@ -47,15 +47,26 @@ export function reportMcp(ctx, report) {
   else report.warn(`devscope MCP not registered: ${addByHand()}`);
 }
 
-/** Reports whether the viewer is listening (for doctor). */
-export async function reportViewer(report) {
-  const up = await new Promise(resolve => {
+/** Whether something listens on the viewer port (for init and doctor). */
+export function viewerRunning() {
+  return new Promise(resolve => {
     const s = net.connect(DEFAULT_PORT, HOST, () => {
       s.destroy();
       resolve(true);
     });
     s.on('error', () => resolve(false));
   });
-  if (up) report.ok(`viewer running at ${viewerUrl()}`);
-  else report.warn(`viewer not running (start it from Claude Code, or: ${serverCommandLine()})`);
+}
+
+/**
+ * How to start the viewer. Claude Code starts MCP servers only when a session opens, so a
+ * session that was already open when init registered the MCP must reconnect it with /mcp.
+ */
+export const startViewerHint = () =>
+  `in Claude Code run /mcp and reconnect devscope (a session open before init does not start it), or restart Claude Code here, or run ${serverCommandLine()}`;
+
+/** Reports whether the viewer is listening (for doctor). */
+export async function reportViewer(report) {
+  if (await viewerRunning()) report.ok(`viewer running at ${viewerUrl()}`);
+  else report.warn(`viewer not running: ${startViewerHint()}`);
 }
