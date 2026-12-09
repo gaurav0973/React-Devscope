@@ -5,11 +5,11 @@
   "author": "gaurav0973",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/gaurav0973/devscope.git"
+    "url": "git+https://github.com/gaurav0973/React-Devscope.git"
   },
-  "homepage": "https://github.com/gaurav0973/devscope#readme",
+  "homepage": "https://github.com/gaurav0973/React-Devscope#readme",
   "bugs": {
-    "url": "https://github.com/gaurav0973/devscope/issues"
+    "url": "https://github.com/gaurav0973/React-Devscope/issues"
   },
   "type": "module",
   "bin": {
