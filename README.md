@@ -16,15 +16,12 @@ React · Next.js · React Native · Expo
 
 ## Quick start
 
-```bash
-cd your-app
-npx react-devscope init
-```
+Open Claude Code in your app and say:
 
-Start your app in dev mode and open **http://localhost:7788**.
+> Run `npx react-devscope init --dry-run`, show me the plan, and apply it with
+> `npx react-devscope init` if I agree.
 
-Prefer Claude Code? Tell it: *"Run `npx react-devscope init --dry-run`, show me the plan, and apply
-it if I agree."*
+Then start your app in dev mode and open **http://localhost:7788**.
 
 ## Highlights
 
