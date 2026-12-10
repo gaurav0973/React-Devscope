@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.5
+
+- README: shorter, with a modern layout. The quick start shows the Claude Code install.
+
 ## 0.3.4
 
 - README is shorter. Troubleshooting (`EOVERRIDE`, physical devices, limits) moved to
