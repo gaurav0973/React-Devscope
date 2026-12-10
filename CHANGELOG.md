@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.4
+
+- README is shorter. Troubleshooting (`EOVERRIDE`, physical devices, limits) moved to
+  `docs/troubleshooting.md`, and the repository layout and dev notes to `CONTRIBUTING.md`. Both
+  ship in the npm package; the intro video and GIF stay out of it.
+
 ## 0.3.3
 
 - `init` checks whether the viewer is running. If it is not, it says why (a Claude Code session
